@@ -3,8 +3,8 @@
  * Decides whether a request may be served from or stored in the page cache, and where the file
  * lives. Pure PHP, no WordPress calls: the advanced-cache.php drop-in loads it before WordPress.
  *
- * The ignored tracking parameters and the default rejected cookies follow the lists in WP Rocket
- * (WP Media, GPL-2.0-or-later).
+ * The ignored tracking parameters, the default rejected cookies and the feed and embed URL patterns
+ * follow the lists in WP Rocket (WP Media, GPL-2.0-or-later).
  *
  * @package Rapida
  */

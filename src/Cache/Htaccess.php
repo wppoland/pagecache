@@ -2,7 +2,8 @@
 /**
  * Apache rules between "# BEGIN Rapida" markers in the site .htaccess: browser caching, gzip,
  * cross-origin fonts. Written on activation and settings save, removed on deactivation. Servers
- * without .htaccess (nginx) are left alone.
+ * without .htaccess (nginx) are left alone. The rules are modelled on WP Rocket's (WP Media,
+ * GPL-2.0-or-later).
  *
  * @package Rapida
  */

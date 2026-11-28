@@ -91,4 +91,4 @@ Deactivation removes Rapida's drop-in, its `WP_CACHE` line, its `.htaccess` bloc
 
 == Credits ==
 
-The list of ignored tracking parameters and the default rejected cookies follow WP Rocket by WP Media (GPL-2.0-or-later).
+The default rule lists (ignored tracking parameters, rejected cookies, feed and embed URL patterns) and the browser caching rules follow WP Rocket by WP Media (GPL-2.0-or-later).

@@ -1,0 +1,9 @@
+/vendor/
+/node_modules/
+/build/
+.DS_Store
+.phpunit.result.cache
+# composer.lock IS committed, pins the dev toolchain versions.
+*~
+*.bak
+/.wp-env.override.json

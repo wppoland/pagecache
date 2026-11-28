@@ -1,0 +1,27 @@
+# Files left out of the plugin package.
+/.git
+/vendor
+/.github
+/.gitignore
+/.distignore
+/.wp-env.json
+/.wp-env.override.json
+/node_modules
+/tests
+/scripts
+/docs
+/composer.json
+/composer.lock
+/phpcs.xml.dist
+/phpstan.neon.dist
+/README.md
+/.wordpress-org
+.DS_Store
+*~
+*.bak
+
+# Translations come from translate.wordpress.org; only the .pot ships.
+/languages/*.po
+/languages/*.mo
+/languages/*.json
+/languages/*.l10n.php

@@ -1,0 +1,240 @@
+<?php
+/**
+ * Owns wp-content/advanced-cache.php, the WP_CACHE constant and the per-host config file the
+ * drop-in reads. Never touches a drop-in or a WP_CACHE line that is not ours.
+ *
+ * @package Rapida
+ */
+
+declare(strict_types=1);
+
+namespace Rapida\Cache;
+
+use Rapida\Settings;
+
+defined('ABSPATH') || exit;
+
+final class DropIn
+{
+    private const MARKER     = 'RAPIDA_DROPIN';
+    private const CONFIG_TAG = "define( 'WP_CACHE', true ); // Added by Rapida";
+
+    public static function cacheDir(): string
+    {
+        return WP_CONTENT_DIR . '/cache/rapida';
+    }
+
+    public static function host(): string
+    {
+        $url  = (array) wp_parse_url(home_url());
+        $host = ($url['host'] ?? '') . (isset($url['port']) ? ':' . $url['port'] : '');
+        return (string) RequestKey::host($host);
+    }
+
+    /** Install or refresh everything the drop-in needs. Returns an error message or ''. */
+    public static function install(): string
+    {
+        if (defined('WP_ROCKET_VERSION')) {
+            return __('Another page cache plugin is active. Deactivate it before Rapida can run the page cache.', 'rapida');
+        }
+        self::writeConfig();
+        Htaccess::write();
+
+        $target = WP_CONTENT_DIR . '/advanced-cache.php';
+        if (is_file($target) && ! self::isOurs($target) && ! self::isLeftover($target)) {
+            return __('wp-content/advanced-cache.php belongs to another plugin. Remove that plugin first.', 'rapida');
+        }
+        if (! self::isOurs($target) || md5_file($target) !== md5_file(RAPIDA_DIR . 'inc/advanced-cache.php')) {
+            if (! @copy(RAPIDA_DIR . 'inc/advanced-cache.php', $target)) { // phpcs:ignore PluginCheck.CodeAnalysis.WriteFile.PluginDirectoryWrite -- writes wp-content/advanced-cache.php, not the plugin folder.
+                return __('Could not write wp-content/advanced-cache.php.', 'rapida');
+            }
+        }
+        return self::enableWpCache();
+    }
+
+    public static function uninstall(): void
+    {
+        $target = WP_CONTENT_DIR . '/advanced-cache.php';
+        if (is_file($target) && self::isOurs($target)) {
+            wp_delete_file($target);
+        }
+        $config = self::wpConfigPath();
+        if ($config !== null && is_writable($config)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
+            $contents = (string) file_get_contents($config);
+            $cleaned  = str_replace(self::CONFIG_TAG . "\n", '', $contents);
+            if ($cleaned !== $contents) {
+                file_put_contents($config, $cleaned, LOCK_EX);
+            }
+        }
+        wp_delete_file(self::configFile());
+        Htaccess::remove();
+    }
+
+    public static function configFile(): string
+    {
+        return WP_CONTENT_DIR . '/rapida-config/' . self::host() . '.php';
+    }
+
+    /** Writes the config the drop-in reads. Called on install and every settings save. */
+    public static function writeConfig(): void
+    {
+        $rejectUri = Settings::list('cache_reject_uri', 'rapida_cache_reject_uri');
+        // WooCommerce pages are personal: never serve them from a file even if one is left over.
+        if (function_exists('wc_get_page_id')) {
+            foreach (['cart', 'checkout', 'myaccount'] as $page) {
+                $id = wc_get_page_id($page);
+                if ($id > 0) {
+                    $path = (string) wp_parse_url((string) get_permalink($id), PHP_URL_PATH);
+                    if ($path !== '' && $path !== '/') {
+                        $rejectUri[] = preg_quote(rtrim($path, '/'), '#') . '(/|$)';
+                    }
+                }
+            }
+        }
+
+        $cfg = [
+            'host'             => self::host(),
+            'cache_dir'        => self::cacheDir(),
+            'request_key_file' => RAPIDA_DIR . 'src/Cache/RequestKey.php',
+            'mobile'           => Settings::on('cache_mobile') && Settings::on('do_caching_mobile_files'),
+            'lifespan'         => Settings::lifespan(),
+            'reject_uri'       => array_values(array_unique($rejectUri)),
+            'reject_cookies'   => Settings::list('cache_reject_cookies', 'rapida_cache_reject_cookies'),
+            'reject_ua'        => Settings::list('cache_reject_ua', 'rapida_cache_reject_ua'),
+            'cache_query'      => Settings::list('cache_query_strings', 'rapida_cache_query_strings'),
+            'ignored_query'    => self::ignoredQuery(),
+            'dynamic_cookies'  => self::cookieNames(Settings::list('cache_dynamic_cookies', 'rapida_cache_dynamic_cookies')),
+            'mandatory_cookies' => self::cookieNames(Settings::list('cache_mandatory_cookies', 'rapida_cache_mandatory_cookies')),
+            'search'           => Settings::on('cache_search'),
+            'logged_in'        => Settings::on('cache_logged_user'),
+            'secret'           => self::secret(),
+        ];
+
+        wp_mkdir_p(dirname(self::configFile()));
+        // Cache files are read by PHP only; block direct web access (Apache) and listings.
+        if (wp_mkdir_p(self::cacheDir()) && ! is_file(self::cacheDir() . '/.htaccess')) {
+            file_put_contents(self::cacheDir() . '/.htaccess', "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+            file_put_contents(self::cacheDir() . '/index.php', "<?php\n// Silence.\n");
+        }
+        $tmp = self::configFile() . '.' . uniqid('', true) . '.tmp';
+        file_put_contents($tmp, "<?php\ndefined('ABSPATH') || exit;\nreturn " . var_export($cfg, true) . ";\n", LOCK_EX); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export -- writes the drop-in config as a PHP array.
+        rename($tmp, self::configFile()); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
+
+        // A plugin update replaces the plugin files but not the copied drop-in: refresh our copy here.
+        $target = WP_CONTENT_DIR . '/advanced-cache.php';
+        if (self::isOurs($target) && md5_file($target) !== md5_file(RAPIDA_DIR . 'inc/advanced-cache.php')) {
+            @copy(RAPIDA_DIR . 'inc/advanced-cache.php', $target); // phpcs:ignore PluginCheck.CodeAnalysis.WriteFile.PluginDirectoryWrite -- writes wp-content/advanced-cache.php, not the plugin folder.
+        }
+    }
+
+    /**
+     * The site moved to another domain: drop the old host's config and pages (the old domain may
+     * still reach this install and would get stale copies), then rebuild for the new host.
+     */
+    public static function syncHost(): void
+    {
+        // The stored home, not home_url(): multilingual domain modes filter that per request.
+        $url  = (array) wp_parse_url((string) get_option('home'));
+        $host = (string) RequestKey::host(($url['host'] ?? '') . (isset($url['port']) ? ':' . $url['port'] : ''));
+        $old  = (string) get_option('rapida_cache_host', '');
+        if ($host === '' || $old === $host) {
+            return;
+        }
+        update_option('rapida_cache_host', $host, true);
+        if (preg_match('/^[a-z0-9.-]+(_\d{1,5})?$/', $old) === 1 && ! str_contains($old, '..')) {
+            wp_delete_file(WP_CONTENT_DIR . '/rapida-config/' . $old . '.php');
+            Purger::deleteTree(self::cacheDir() . '/' . $old);
+        }
+        Purger::all();
+    }
+
+    /**
+     * Tracking parameters left out of the cache key: ours, adjusted by rapida_ignored_query.
+     *
+     * @return array<int, string>
+     */
+    private static function ignoredQuery(): array
+    {
+        /**
+         * Query parameters that never change a page (tracking). Names, not patterns.
+         *
+         * @param array<int, string> $params
+         */
+        $params = (array) apply_filters('rapida_ignored_query', RequestKey::IGNORED_QUERY);
+        return array_values(array_filter(array_map('strval', $params), static fn (string $v): bool => $v !== ''));
+    }
+
+    /**
+     * Cookie names as PHP sees them in $_COOKIE (dots and spaces become "_"); anything else is dropped.
+     *
+     * @param array<int, mixed> $names
+     * @return array<int, string>
+     */
+    private static function cookieNames(array $names): array
+    {
+        $names = array_map(static fn ($n): string => str_replace(['.', ' '], '_', trim((string) $n)), array_filter($names, 'is_string'));
+        return array_values(array_unique(array_filter($names, static fn (string $n): bool => preg_match('/^[A-Za-z0-9_-]{1,100}$/', $n) === 1)));
+    }
+
+
+    private static function secret(): string
+    {
+        $secret = (string) get_option('rapida_cache_secret', '');
+        if ($secret === '') {
+            $secret = wp_generate_password(64, true, true);
+            update_option('rapida_cache_secret', $secret, false);
+        }
+        return $secret;
+    }
+
+    /** @return array<string, mixed> */
+    public static function config(): array
+    {
+        $cfg = is_file(self::configFile()) ? include self::configFile() : null;
+        return is_array($cfg) ? $cfg : [];
+    }
+
+    /** A deactivated cache plugin leaves an empty file (or, in older versions, its own drop-in). */
+    private static function isLeftover(string $file): bool
+    {
+        $head = (string) file_get_contents($file, false, null, 0, 600);
+        return trim($head) === '' || str_contains($head, 'WP Rocket');
+    }
+
+    private static function isOurs(string $file): bool
+    {
+        return is_file($file) && str_contains((string) file_get_contents($file, false, null, 0, 400), self::MARKER);
+    }
+
+    private static function enableWpCache(): string
+    {
+        if (defined('WP_CACHE') && WP_CACHE) {
+            return '';
+        }
+        $config = self::wpConfigPath();
+        if ($config === null || ! is_writable($config)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
+            return __("Add define( 'WP_CACHE', true ); to wp-config.php to turn the page cache on.", 'rapida');
+        }
+        $contents = (string) file_get_contents($config);
+        // The previous cache plugin writes WP_CACHE false with its own comment when deactivated: take that line over.
+        $rocketLine = '/^\s*define\(\s*[\'"]WP_CACHE[\'"]\s*,\s*false\s*\);\s*\/\/\s*Added by WP Rocket[^\r\n]*\r?\n?/mi';
+        if (preg_match($rocketLine, $contents) === 1) {
+            $contents = (string) preg_replace($rocketLine, '', $contents, 1);
+        }
+        if (preg_match('/define\(\s*[\'"]WP_CACHE[\'"]/', $contents) === 1) {
+            return __("wp-config.php sets WP_CACHE to false. Change it to true to turn the page cache on.", 'rapida');
+        }
+        $contents = preg_replace('/^<\?php\s*/', "<?php\n" . self::CONFIG_TAG . "\n", $contents, 1);
+        file_put_contents($config, (string) $contents, LOCK_EX);
+        return '';
+    }
+
+    private static function wpConfigPath(): ?string
+    {
+        if (is_file(ABSPATH . 'wp-config.php')) {
+            return ABSPATH . 'wp-config.php';
+        }
+        $parent = dirname(ABSPATH) . '/wp-config.php';
+        return is_file($parent) && ! is_file(dirname(ABSPATH) . '/wp-settings.php') ? $parent : null;
+    }
+}

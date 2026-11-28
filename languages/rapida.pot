@@ -1,0 +1,376 @@
+# Copyright (C) 2026 WPPoland
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Rapida - Page Cache and Preload 1.0.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/rapida/\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-11-28T17:54:46+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: rapida\n"
+
+#. Plugin Name of the plugin
+#: rapida.php
+msgid "Rapida - Page Cache and Preload"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: rapida.php
+msgid "https://plogins.com/rapida/"
+msgstr ""
+
+#. Description of the plugin
+#: rapida.php
+msgid "Page cache served before WordPress loads, with sitemap preload, WooCommerce-safe purging and browser caching rules."
+msgstr ""
+
+#. Author of the plugin
+#: rapida.php
+msgid "WPPoland"
+msgstr ""
+
+#. Author URI of the plugin
+#: rapida.php
+msgid "https://wppoland.com/"
+msgstr ""
+
+#: rapida.php:25
+msgid "Another copy of Rapida is active on this site. Deactivate it first, then activate this one."
+msgstr ""
+
+#: rapida.php:29
+msgid "Rapida is paused: another copy of Rapida is active. Deactivate one of them."
+msgstr ""
+
+#: src/Admin/Page.php:49
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/Page.php:55
+#: src/Admin/Page.php:119
+#: src/Admin/Page.php:225
+msgid "Rapida"
+msgstr ""
+
+#: src/Admin/Page.php:74
+#: src/Admin/Page.php:230
+msgid "Page cache"
+msgstr ""
+
+#: src/Admin/Page.php:74
+msgid "Pages are stored as static files and served before WordPress loads. Cart, checkout, account and visitors with something in the cart always get a fresh page."
+msgstr ""
+
+#: src/Admin/Page.php:75
+msgid "Cache pages for phones"
+msgstr ""
+
+#: src/Admin/Page.php:76
+msgid "Keep a separate copy for phones"
+msgstr ""
+
+#: src/Admin/Page.php:76
+msgid "Needed when the theme prints different HTML on phones."
+msgstr ""
+
+#: src/Admin/Page.php:77
+msgid "Cache for logged-in users"
+msgstr ""
+
+#: src/Admin/Page.php:77
+msgid "One private copy per login session. Leave off unless members browse a lot."
+msgstr ""
+
+#: src/Admin/Page.php:78
+msgid "Rebuild cached pages after"
+msgstr ""
+
+#: src/Admin/Page.php:78
+msgid "0 keeps pages until content changes. Expired pages are warmed again from the sitemap."
+msgstr ""
+
+#: src/Admin/Page.php:79
+msgid "Unit"
+msgstr ""
+
+#: src/Admin/Page.php:80
+msgid "Never cache these URLs"
+msgstr ""
+
+#: src/Admin/Page.php:80
+msgid "One path or pattern per line, for example /promo/(.*)"
+msgstr ""
+
+#: src/Admin/Page.php:81
+msgid "Never cache when these cookies are set"
+msgstr ""
+
+#: src/Admin/Page.php:81
+msgid "Cookie name or the start of it."
+msgstr ""
+
+#: src/Admin/Page.php:82
+msgid "Never cache for these browsers"
+msgstr ""
+
+#: src/Admin/Page.php:82
+msgid "Part of the user agent, for example a monitoring bot."
+msgstr ""
+
+#: src/Admin/Page.php:83
+msgid "Cache these query parameters separately"
+msgstr ""
+
+#: src/Admin/Page.php:83
+msgid "Any other parameter skips the cache. Tracking parameters (utm_, gclid, fbclid) are ignored."
+msgstr ""
+
+#: src/Admin/Page.php:84
+msgid "Keep a separate copy per value of these cookies"
+msgstr ""
+
+#: src/Admin/Page.php:84
+msgid "Exact cookie name, for example a currency or language cookie."
+msgstr ""
+
+#: src/Admin/Page.php:85
+msgid "Cache only for visitors with these cookies"
+msgstr ""
+
+#: src/Admin/Page.php:85
+msgid "Exact cookie name. Visitors without it always get a fresh page."
+msgstr ""
+
+#: src/Admin/Page.php:86
+msgid "Cache search results"
+msgstr ""
+
+#: src/Admin/Page.php:86
+msgid "Short searches of letters and numbers only. Cleared whenever the home page is."
+msgstr ""
+
+#: src/Admin/Page.php:87
+msgid "Also clear these URLs when any post changes"
+msgstr ""
+
+#: src/Admin/Page.php:87
+msgid "For example a page that lists the latest posts. Use (.*) for any path, for example /blog/(.*)."
+msgstr ""
+
+#: src/Admin/Page.php:88
+msgid "Browser caching and compression rules"
+msgstr ""
+
+#: src/Admin/Page.php:88
+msgid "Writes a marked block to .htaccess on Apache and LiteSpeed. Nothing is written on nginx."
+msgstr ""
+
+#: src/Admin/Page.php:90
+msgid "Preload"
+msgstr ""
+
+#: src/Admin/Page.php:90
+msgid "Pages are cached before the first visitor asks for them."
+msgstr ""
+
+#: src/Admin/Page.php:91
+msgid "Warm the cache from the sitemap"
+msgstr ""
+
+#: src/Admin/Page.php:91
+msgid "After a full clear and when pages expire."
+msgstr ""
+
+#: src/Admin/Page.php:92
+msgid "Never warm these URLs"
+msgstr ""
+
+#: src/Admin/Page.php:93
+msgid "Also warm the pages of these sitemaps"
+msgstr ""
+
+#: src/Admin/Page.php:93
+msgid "One sitemap URL per line. The usual sitemap addresses are found without this."
+msgstr ""
+
+#: src/Admin/Page.php:94
+msgid "Pages warmed per minute"
+msgstr ""
+
+#: src/Admin/Page.php:94
+msgid "Lower it on small hosting. Warming also pauses while the server is busy."
+msgstr ""
+
+#: src/Admin/Page.php:95
+msgid "Warm the whole site again"
+msgstr ""
+
+#: src/Admin/Page.php:95
+msgid "Catches pages added without a clear."
+msgstr ""
+
+#: src/Admin/Page.php:104
+msgid "hours"
+msgstr ""
+
+#: src/Admin/Page.php:105
+msgid "minutes"
+msgstr ""
+
+#: src/Admin/Page.php:106
+msgid "days"
+msgstr ""
+
+#: src/Admin/Page.php:107
+#: src/Admin/Page.php:237
+msgid "never"
+msgstr ""
+
+#: src/Admin/Page.php:108
+msgid "daily"
+msgstr ""
+
+#: src/Admin/Page.php:109
+msgid "weekly"
+msgstr ""
+
+#: src/Admin/Page.php:120
+#: src/Admin/Page.php:247
+msgid "Clear cache"
+msgstr ""
+
+#: src/Admin/Page.php:122
+msgid "Clear this page"
+msgstr ""
+
+#: src/Admin/Page.php:136
+#: src/Admin/Page.php:170
+msgid "Not allowed."
+msgstr ""
+
+#: src/Admin/Page.php:147
+msgid "Settings saved. Pages are rebuilt where the change affects them."
+msgstr ""
+
+#: src/Admin/Page.php:151
+msgid "Cache cleared. Preloading has started."
+msgstr ""
+
+#: src/Admin/Page.php:151
+msgid "Cache cleared."
+msgstr ""
+
+#. translators: %d: number of pages waiting to be warmed
+#: src/Admin/Page.php:161
+#, php-format
+msgid "Preload started: %d pages queued."
+msgstr ""
+
+#: src/Admin/Page.php:167
+msgid "Preload stopped."
+msgstr ""
+
+#. translators: %s: what stopped the page cache from being switched on
+#: src/Admin/Page.php:188
+#, php-format
+msgid "Rapida: %s"
+msgstr ""
+
+#: src/Admin/Page.php:228
+msgid "Status"
+msgstr ""
+
+#: src/Admin/Page.php:230
+msgid "On"
+msgstr ""
+
+#: src/Admin/Page.php:230
+msgid "Off"
+msgstr ""
+
+#: src/Admin/Page.php:231
+msgid "Cached pages"
+msgstr ""
+
+#: src/Admin/Page.php:232
+msgid "Last clear"
+msgstr ""
+
+#. translators: %s: time since the cache was last cleared, for example "5 mins"
+#: src/Admin/Page.php:236
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: src/Admin/Page.php:240
+msgid "Preload waiting"
+msgstr ""
+
+#: src/Admin/Page.php:241
+msgid "Warmed in this run"
+msgstr ""
+
+#: src/Admin/Page.php:244
+msgid "Preload is paused while the server is busy and goes on once the load drops."
+msgstr ""
+
+#: src/Admin/Page.php:248
+msgid "Preload now"
+msgstr ""
+
+#: src/Admin/Page.php:250
+msgid "Stop preload"
+msgstr ""
+
+#. translators: %d: number of pages
+#: src/Admin/Page.php:257
+#, php-format
+msgid "%d page was not cached by the last preload"
+msgid_plural "%d pages were not cached by the last preload"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Page.php:260
+msgid "Status 200 means the page loaded but was not stored: an exclusion rule or the page itself prevents caching. 0 means no answer in time."
+msgstr ""
+
+#: src/Admin/Page.php:285
+msgid "Save settings"
+msgstr ""
+
+#: src/Cache/DropIn.php:38
+msgid "Another page cache plugin is active. Deactivate it before Rapida can run the page cache."
+msgstr ""
+
+#: src/Cache/DropIn.php:45
+msgid "wp-content/advanced-cache.php belongs to another plugin. Remove that plugin first."
+msgstr ""
+
+#: src/Cache/DropIn.php:49
+msgid "Could not write wp-content/advanced-cache.php."
+msgstr ""
+
+#: src/Cache/DropIn.php:216
+msgid "Add define( 'WP_CACHE', true ); to wp-config.php to turn the page cache on."
+msgstr ""
+
+#: src/Cache/DropIn.php:225
+msgid "wp-config.php sets WP_CACHE to false. Change it to true to turn the page cache on."
+msgstr ""
+
+#: src/Plugin.php:35
+msgid "Rapida is paused: WP Rocket is active. Run one page cache plugin, not both."
+msgstr ""
+
+#: src/Plugin.php:45
+msgid "Two copies of Rapida are active. Deactivate one of them."
+msgstr ""
+
+#: src/Plugin.php:65
+msgid "Deactivate WP Rocket first. Rapida and WP Rocket both run a page cache drop-in, so only one of them can be active."
+msgstr ""

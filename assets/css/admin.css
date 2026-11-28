@@ -1,0 +1,50 @@
+/* Rapida settings screen. */
+.rapida-card {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 8px;
+	margin: 16px 0;
+	max-width: 960px;
+	padding: 4px 24px 16px;
+}
+
+.rapida-intro {
+	color: #50575e;
+	max-width: 70ch;
+}
+
+.rapida-facts {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	margin: 16px 0;
+}
+
+.rapida-facts > div {
+	background: #f6f7f7;
+	border-radius: 6px;
+	padding: 10px 14px;
+}
+
+.rapida-facts dt {
+	color: #50575e;
+	font-size: 12px;
+}
+
+.rapida-facts dd {
+	font-size: 20px;
+	font-weight: 600;
+	margin: 4px 0 0;
+}
+
+.rapida-facts .is-on {
+	color: #00733d;
+}
+
+.rapida-facts .is-off {
+	color: #b32d2e;
+}
+
+.rapida-actions .button {
+	margin-right: 8px;
+}

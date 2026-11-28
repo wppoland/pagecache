@@ -1,0 +1,21 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - rapida.php
+        - uninstall.php
+        - inc
+        - src
+    excludePaths:
+        - vendor/
+    bootstrapFiles:
+        - tests/phpstan/constants.php
+        - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+        - vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # bypass() helpers always return null so callers can write return self::bypass(...).
+        - '#::bypass\(\) never returns string#'

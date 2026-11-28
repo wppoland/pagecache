@@ -88,7 +88,3 @@ Deactivation removes Rapida's drop-in, its `WP_CACHE` line, its `.htaccess` bloc
 
 = 1.0.1 =
 * First release: page cache, WooCommerce-safe clearing, sitemap preload, browser caching rules and WP-CLI commands.
-
-== Credits ==
-
-The default rule lists (ignored tracking parameters, rejected cookies, feed and embed URL patterns) and the browser caching rules follow WP Rocket by WP Media (GPL-2.0-or-later).

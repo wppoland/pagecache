@@ -19,15 +19,29 @@ defined('ABSPATH') || exit;
     if (preg_match('/^[a-z0-9.-]+(:\d{1,5})?$/', $host) !== 1 || str_contains($host, '..')) {
         return;
     }
-    $config = WP_CONTENT_DIR . '/rapida-config/' . str_replace(':', '_', $host) . '.php';
-    if (! is_file($config)) {
+    // Per-site JSON config written by DropIn::writeConfig(). A subdirectory site (multisite, or a
+    // WordPress in /blog) has its own file named host~segment: the longest matching path wins.
+    // WP_CONTENT_DIR is the only location known this early: the drop-in runs before WordPress loads.
+    $dir      = WP_CONTENT_DIR . '/cache/rapida/_config/';
+    $segments = array_values(array_filter(explode('/', (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH)), static fn (string $s): bool => $s !== '')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.WP.AlternativeFunctions.parse_url_parse_url -- each segment is checked against a strict pattern below.
+    $config   = '';
+    for ($i = min(3, count($segments)); $i >= 0 && $config === ''; $i--) {
+        $parts = array_slice($segments, 0, $i);
+        $file  = $dir . implode('~', array_merge([str_replace(':', '_', $host)], $parts)) . '.json';
+        if (preg_grep('/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/', $parts) === $parts && is_file($file)) {
+            $config = $file;
+        }
+    }
+    if ($config === '') {
         return;
     }
-    $cfg = include $config;
-    if (! is_array($cfg) || ! is_file((string) ($cfg['request_key_file'] ?? ''))) {
+    $cfg  = json_decode((string) file_get_contents($config), true); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- runs before WordPress loads.
+    $code = is_array($cfg) ? (string) ($cfg['request_key_file'] ?? '') : '';
+    // Only the plugin's own request-key class, never another file named in the data.
+    if (! str_ends_with($code, '/src/Cache/RequestKey.php') || str_contains($code, '..') || ! is_file($code)) {
         return;
     }
-    require_once $cfg['request_key_file'];
+    require_once $code;
 
     $file = \Rapida\Cache\RequestKey::cacheFile($_SERVER, $_COOKIE, $cfg, $reason);
     if ($file === null) {

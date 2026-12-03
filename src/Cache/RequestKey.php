@@ -85,16 +85,9 @@ final class RequestKey
 
         $cookiePattern = array_merge(self::REJECT_COOKIES, (array) ($cfg['reject_cookies'] ?? []));
         $dynamic       = (array) ($cfg['dynamic_cookies'] ?? []);
-        $userKey       = '';
         $variant       = [];
         foreach ($cookies as $name => $value) {
             $name = (string) $name;
-            // Logged-in cache: one copy per login session, named with a keyed hash of the session
-            // cookie, so nobody can request another user's copy by choosing a cookie.
-            if (! empty($cfg['logged_in']) && ($cfg['secret'] ?? '') !== '' && str_starts_with($name, 'wordpress_logged_in_')) {
-                $userKey = '-u' . substr(hash_hmac('sha256', (string) $value, (string) $cfg['secret']), 0, 32);
-                continue;
-            }
             if (self::matchesAny($name, $cookiePattern, true)) {
                 return self::bypass($reason, 'cookie');
             }
@@ -132,7 +125,7 @@ final class RequestKey
             $suffix = '-c' . substr(md5(http_build_query($variant)), 0, 12) . $suffix;
         }
 
-        $name = 'index' . $userKey;
+        $name = 'index';
         if (! empty($cfg['mobile']) && self::isMobile($ua)) {
             $name .= '-mobile';
         }

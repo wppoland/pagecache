@@ -344,7 +344,7 @@ final class Purger implements HasHooks
         if (self::$all) {
             /** Before the whole cache is deleted; the preloader notes which pages were cached. */
             do_action('rapida_before_full_purge');
-            self::deleteTree(DropIn::cacheDir() . '/' . DropIn::host());
+            self::deleteTree(DropIn::cacheDir() . '/' . str_replace('~', '/', DropIn::siteKey()));
             DropIn::writeConfig();
         } else {
             foreach (self::$queue as $url => $tree) {

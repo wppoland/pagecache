@@ -74,7 +74,6 @@ final class Page implements HasHooks
             'cache'   => [__('Page cache', 'rapida'), __('Pages are stored as static files and served before WordPress loads. Cart, checkout, account and visitors with something in the cart always get a fresh page.', 'rapida'), [
                 'cache_mobile'            => ['bool', __('Cache pages for phones', 'rapida'), ''],
                 'do_caching_mobile_files' => ['bool', __('Keep a separate copy for phones', 'rapida'), __('Needed when the theme prints different HTML on phones.', 'rapida')],
-                'cache_logged_user'       => ['bool', __('Cache for logged-in users', 'rapida'), __('One private copy per login session. Leave off unless members browse a lot.', 'rapida')],
                 'purge_cron_interval'     => ['number', __('Rebuild cached pages after', 'rapida'), __('0 keeps pages until content changes. Expired pages are warmed again from the sitemap.', 'rapida')],
                 'purge_cron_unit'         => ['select', __('Unit', 'rapida'), ''],
                 'cache_reject_uri'        => ['list', __('Never cache these URLs', 'rapida'), __('One path or pattern per line, for example /promo/(.*)', 'rapida')],

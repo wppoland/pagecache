@@ -1,10 +1,10 @@
 === Rapida - Page Cache and Preload ===
 Contributors: motylanogha
 Tags: cache, page cache, caching, performance, woocommerce
-Requires at least: 6.5
+Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,6 @@ Rapida stores each page as a static HTML file and serves it from a small drop-in
 
 * Works on Apache, LiteSpeed and nginx: pages are served by PHP from `wp-content/cache/rapida`, no server rules needed.
 * A separate copy for phones when the theme prints different HTML on phones.
-* Optional cache for logged-in users, one private copy per login session.
 * Lifespan: cached pages are rebuilt after a set time, or kept until content changes.
 * Never cache chosen URLs, cookies or browsers; cache chosen query parameters as separate copies; a copy per value of a chosen cookie (currency, language).
 * Tracking parameters such as `utm_source`, `gclid` and `fbclid` are ignored, so ad traffic hits the cache.
@@ -85,6 +84,11 @@ No. Two plugins cannot share `advanced-cache.php`. Rapida refuses to activate wh
 Deactivation removes Rapida's drop-in, its `WP_CACHE` line, its `.htaccess` block, the cached pages and its scheduled tasks. Deleting the plugin also removes its settings. Nothing that belongs to another plugin is touched.
 
 == Changelog ==
+
+= 1.0.2 =
+* Logged-in visitors always get a fresh page; the cache is for anonymous visitors only.
+* Settings for the cache are stored as data under wp-content/cache/rapida, one file per site, so subdirectory sites keep their own.
+* The page is captured through the WordPress 6.9 template output buffer. Requires WordPress 6.9.
 
 = 1.0.1 =
 * First release: page cache, WooCommerce-safe clearing, sitemap preload, browser caching rules and WP-CLI commands.

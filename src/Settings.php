@@ -20,7 +20,6 @@ final class Settings
         // Page cache.
         'cache_mobile'            => 1,
         'do_caching_mobile_files' => 1,
-        'cache_logged_user'       => 0,
         'purge_cron_interval'     => 10,
         'purge_cron_unit'         => 'HOUR_IN_SECONDS',
         'cache_reject_uri'        => [],

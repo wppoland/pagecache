@@ -82,7 +82,6 @@ final class Plugin
         wp_clear_scheduled_hook('rapida_expire');
         DropIn::uninstall();
         self::removeDir(WP_CONTENT_DIR . '/cache/rapida');
-        @rmdir(WP_CONTENT_DIR . '/rapida-config'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
         delete_transient('rapida_install_error');
     }
 

@@ -34,6 +34,11 @@ namespace Rapida\Cache {
             return 'example.test';
         }
 
+        public static function siteKey(): string
+        {
+            return 'example.test';
+        }
+
         public static function writeConfig(): void
         {
         }

@@ -20,7 +20,6 @@ final class Settings
         // Page cache.
         'cache_mobile'            => 1,
         'do_caching_mobile_files' => 1,
-        'cache_logged_user'       => 0,
         'purge_cron_interval'     => 10,
         'purge_cron_unit'         => 'HOUR_IN_SECONDS',
         'cache_reject_uri'        => [],
@@ -31,19 +30,11 @@ final class Settings
         'cache_mandatory_cookies' => [],
         'cache_search'            => 0,
         'cache_purge_pages'       => [],
-        'htaccess_rules'          => 1,
-        // Preload.
-        'manual_preload'          => 1,
-        'preload_excluded_uri'    => [],
-        'preload_sitemaps'        => [],
-        'preload_speed'           => 30,
-        'preload_schedule'        => 'disable',
     ];
 
     /** Allowed values of the choice settings. */
     public const CHOICES = [
-        'purge_cron_unit'  => ['HOUR_IN_SECONDS', 'MINUTE_IN_SECONDS', 'DAY_IN_SECONDS'],
-        'preload_schedule' => ['disable', 'daily', 'weekly'],
+        'purge_cron_unit' => ['HOUR_IN_SECONDS', 'MINUTE_IN_SECONDS', 'DAY_IN_SECONDS'],
     ];
 
     /** @var array<string, mixed>|null */

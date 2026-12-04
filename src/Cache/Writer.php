@@ -47,12 +47,13 @@ final class Writer implements HasHooks
 
     public function start(): void
     {
-        if ((is_user_logged_in() && ! Settings::on('cache_logged_user')) || is_admin() || wp_doing_ajax() || wp_is_json_request() || is_feed() || is_robots()
+        if (is_user_logged_in() || is_admin() || wp_doing_ajax() || wp_is_json_request() || is_feed() || is_robots()
             || (defined('REST_REQUEST') && REST_REQUEST)
             || isset($_GET['norapida'])) { // phpcs:ignore WordPress.Security.NonceVerification -- read-only debug switch.
             return;
         }
-        ob_start([$this, 'process']);
+        // WordPress 6.9 owns the buffer: it opens it before the template and closes it at the end.
+        add_filter('wp_template_enhancement_output_buffer', [$this, 'process']);
     }
 
     public function process(string $html): string
@@ -99,13 +100,13 @@ final class Writer implements HasHooks
         if ($skip !== false) {
             return self::bypass($skip);
         }
-        // WordPress marks every logged-in page private; with the per-session cache that is the point.
-        $private = is_user_logged_in() && Settings::on('cache_logged_user');
         foreach (headers_list() as $header) {
             $name  = strtolower((string) strstr($header, ':', true));
             $value = strtolower($header);
             if (($name === 'set-cookie' && ! self::sharedCookie($header)) || ($name === 'content-type' && ! str_contains($value, 'text/html'))
-                || (! $private && $name === 'cache-control' && (str_contains($value, 'no-store') || str_contains($value, 'private')))) {
+                || ($name === 'cache-control' && (str_contains($value, 'no-store') || str_contains($value, 'private')))
+                // A policy may carry a per-response nonce; a stored copy would reuse it for every visitor.
+                || str_starts_with($name, 'content-security-policy')) {
                 return self::bypass($name);
             }
         }
@@ -119,11 +120,6 @@ final class Writer implements HasHooks
         $file   = $cfg === [] ? null : RequestKey::cacheFile($_SERVER, $_COOKIE, $cfg, $reason); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         if ($file === null) {
             return self::bypass((string) $reason);
-        }
-        // A per-user copy only for a login WordPress accepted: a made-up cookie must not create files.
-        // A logged-in page never goes to the shared copy (e.g. a custom LOGGED_IN_COOKIE the key does not see).
-        if (is_user_logged_in() !== (preg_match('#/index-u[0-9a-f]{32}#', $file) === 1)) {
-            return self::bypass('login');
         }
         return $file;
     }
@@ -147,7 +143,7 @@ final class Writer implements HasHooks
             self::bypass('variant-limit');
             return;
         }
-        $tmp = $file . '.' . uniqid('', true) . '.tmp';
+        $tmp = $file . '.' . bin2hex(random_bytes(8)) . '.tmp';
         if (file_put_contents($tmp, RequestKey::headerLine(headers_list()) . $html, LOCK_EX) !== false) {
             rename($tmp, $file); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
         }

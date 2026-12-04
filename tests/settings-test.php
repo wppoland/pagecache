@@ -23,14 +23,14 @@ $check = static function (string $label, $actual, $expected) use (&$fails): void
 };
 
 $stored = ['minify_css' => 1, 'delay_js_exclusions' => ['gtag'], 'cache_mobile' => 1, 'cloudflare_api_token' => 'secret'];
-$clean  = Settings::clean(['cache_reject_uri' => "/promo/(.*)\n\n /a%C5%82/ \n<b>x</b>", 'preload_speed' => '-5', 'purge_cron_unit' => 'YEAR', 'preload_schedule' => 'daily'], $stored);
+$clean  = Settings::clean(['cache_reject_uri' => "/promo/(.*)\n\n /a%C5%82/ \n<b>x</b>", 'purge_cron_interval' => '-5', 'purge_cron_unit' => 'YEAR'], $stored);
 
 $check('unknown keys kept', [$clean['minify_css'], $clean['delay_js_exclusions'], $clean['cloudflare_api_token']], [1, ['gtag'], 'secret']);
 $check('unticked switch saved as 0', $clean['cache_mobile'], 0);
 $check('list split, trimmed, tags stripped, encoding kept', $clean['cache_reject_uri'], ['/promo/(.*)', '/a%C5%82/', 'x']);
-$check('number never negative', $clean['preload_speed'], 0);
+$check('number never negative', $clean['purge_cron_interval'], 0);
 $check('unknown choice falls back to default', $clean['purge_cron_unit'], 'HOUR_IN_SECONDS');
-$check('known choice kept', $clean['preload_schedule'], 'daily');
+$check('known choice kept', Settings::clean(['purge_cron_unit' => 'DAY_IN_SECONDS'], [])['purge_cron_unit'], 'DAY_IN_SECONDS');
 $check('every default key present', array_diff_key(Settings::DEFAULTS, $clean), []);
 
 echo $fails === 0 ? "settings: OK\n" : "settings: $fails failed\n";

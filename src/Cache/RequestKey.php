@@ -34,7 +34,7 @@ final class RequestKey
     public const IGNORED_QUERY_PREFIX = ['utm_', 'mtm_', 'pk_', 'hsa_', 'sfmc_'];
 
     /** Response headers a cached copy may replay. Never Set-Cookie: a stored cookie would go to every visitor. */
-    public const REPLAY_HEADERS = ['link', 'x-robots-tag', 'content-security-policy', 'content-language'];
+    public const REPLAY_HEADERS = ['link', 'x-robots-tag', 'content-language'];
 
     /** Shared copies (cookie, query or search variants) one URL may hold, so visitors cannot fill the disk. */
     public const MAX_VARIANTS = 50;
@@ -85,16 +85,9 @@ final class RequestKey
 
         $cookiePattern = array_merge(self::REJECT_COOKIES, (array) ($cfg['reject_cookies'] ?? []));
         $dynamic       = (array) ($cfg['dynamic_cookies'] ?? []);
-        $userKey       = '';
         $variant       = [];
         foreach ($cookies as $name => $value) {
             $name = (string) $name;
-            // Logged-in cache: one copy per login session, named with a keyed hash of the session
-            // cookie, so nobody can request another user's copy by choosing a cookie.
-            if (! empty($cfg['logged_in']) && ($cfg['secret'] ?? '') !== '' && str_starts_with($name, 'wordpress_logged_in_')) {
-                $userKey = '-u' . substr(hash_hmac('sha256', (string) $value, (string) $cfg['secret']), 0, 32);
-                continue;
-            }
             if (self::matchesAny($name, $cookiePattern, true)) {
                 return self::bypass($reason, 'cookie');
             }
@@ -132,7 +125,7 @@ final class RequestKey
             $suffix = '-c' . substr(md5(http_build_query($variant)), 0, 12) . $suffix;
         }
 
-        $name = 'index' . $userKey;
+        $name = 'index';
         if (! empty($cfg['mobile']) && self::isMobile($ua)) {
             $name .= '-mobile';
         }

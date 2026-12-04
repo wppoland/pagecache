@@ -12,7 +12,6 @@ namespace Rapida;
 use Rapida\Cache\DropIn;
 use Rapida\Cache\Purger;
 use Rapida\Contract\HasHooks;
-use Rapida\Preload\Preloader;
 
 defined('ABSPATH') || exit;
 
@@ -22,7 +21,6 @@ final class Plugin
     public const SERVICES = [
         Cache\Writer::class,
         Cache\Purger::class,
-        Preload\Preloader::class,
         Compat\WooCommerce::class,
         Admin\Page::class,
     ];
@@ -49,13 +47,10 @@ final class Plugin
         foreach (self::SERVICES as $class) {
             (new $class())->registerHooks();
         }
-        add_action('rapida_expire', [Preloader::class, 'expire']);
+        add_action('rapida_expire', [Purger::class, 'expire']);
         add_action('init', [DropIn::class, 'syncHost']);
         // Fired on init so an add-on can listen from plugins_loaded at any priority.
         add_action('init', static fn () => do_action('rapida/booted'), 0);
-        if (defined('WP_CLI') && WP_CLI) {
-            \WP_CLI::add_command('rapida', Cli::class);
-        }
     }
 
     public static function activate(): void
@@ -71,18 +66,15 @@ final class Plugin
         if (! wp_next_scheduled('rapida_expire')) {
             wp_schedule_event(time() + HOUR_IN_SECONDS, 'hourly', 'rapida_expire');
         }
-        Preloader::reschedule();
     }
 
-    /** Removes the drop-in, the WP_CACHE line, the .htaccess block, cached pages and scheduled events. Settings stay. */
+    /** Removes the drop-in, the WP_CACHE line, cached pages and the scheduled event. Settings stay. */
     public static function deactivate(): void
     {
         Purger::stop();
-        Preloader::unschedule();
         wp_clear_scheduled_hook('rapida_expire');
         DropIn::uninstall();
         self::removeDir(WP_CONTENT_DIR . '/cache/rapida');
-        @rmdir(WP_CONTENT_DIR . '/rapida-config'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
         delete_transient('rapida_install_error');
     }
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Owns wp-content/advanced-cache.php, the WP_CACHE constant and the per-host config file the
+ * Owns wp-content/advanced-cache.php, the WP_CACHE constant and the per-site JSON config the
  * drop-in reads. Never touches a drop-in or a WP_CACHE line that is not ours.
  *
  * @package Rapida
@@ -19,9 +19,44 @@ final class DropIn
     private const MARKER     = 'RAPIDA_DROPIN';
     private const CONFIG_TAG = "define( 'WP_CACHE', true ); // Added by Rapida";
 
-    public static function cacheDir(): string
+    /** wp-content/cache/rapida: holds only the random per-install folder below and the access guards. */
+    public static function baseDir(): string
     {
         return WP_CONTENT_DIR . '/cache/rapida';
+    }
+
+    /**
+     * Cached pages and config live under a random folder name, so no file of ours sits at a
+     * guessable URL even where the deny rule is not read (nginx). The drop-in finds it with glob().
+     */
+    public static function cacheDir(): string
+    {
+        $token = (string) get_option('rapida_cache_token', '');
+        if (preg_match('/^[a-f0-9]{32}$/', $token) !== 1) {
+            // A folder left by an earlier token would leave the drop-in two candidates: start clean.
+            \Rapida\Plugin::removeDir(self::baseDir());
+            $token = bin2hex(random_bytes(16));
+            update_option('rapida_cache_token', $token, true);
+        }
+        return self::baseDir() . '/' . $token;
+    }
+
+    /** Folder of the per-site config files; "_config" can never be a cached host name. */
+    public static function configDir(): string
+    {
+        return self::cacheDir() . '/_config';
+    }
+
+    /**
+     * Config name for this site: the host, then each segment of the home path joined with "~",
+     * so subdirectory sites (multisite or a WordPress in /blog) on one host each have their own.
+     */
+    public static function siteKey(string $home = ''): string
+    {
+        $url   = (array) wp_parse_url($home !== '' ? $home : home_url('/'));
+        $host  = (string) RequestKey::host(($url['host'] ?? '') . (isset($url['port']) ? ':' . $url['port'] : ''));
+        $path  = trim((string) ($url['path'] ?? ''), '/');
+        return implode('~', array_merge([$host], $path === '' ? [] : explode('/', $path)));
     }
 
     public static function host(): string
@@ -38,7 +73,6 @@ final class DropIn
             return __('Another page cache plugin is active. Deactivate it before Rapida can run the page cache.', 'rapida');
         }
         self::writeConfig();
-        Htaccess::write();
 
         $target = WP_CONTENT_DIR . '/advanced-cache.php';
         if (is_file($target) && ! self::isOurs($target) && ! self::isLeftover($target)) {
@@ -67,12 +101,11 @@ final class DropIn
             }
         }
         wp_delete_file(self::configFile());
-        Htaccess::remove();
     }
 
     public static function configFile(): string
     {
-        return WP_CONTENT_DIR . '/rapida-config/' . self::host() . '.php';
+        return self::configDir() . '/' . self::siteKey() . '.json';
     }
 
     /** Writes the config the drop-in reads. Called on install and every settings save. */
@@ -99,6 +132,8 @@ final class DropIn
             'mobile'           => Settings::on('cache_mobile') && Settings::on('do_caching_mobile_files'),
             'lifespan'         => Settings::lifespan(),
             'reject_uri'       => array_values(array_unique($rejectUri)),
+            // shortcut: a renamed login cookie is not matched here, but Writer never stores a page for a
+            // logged-in visitor; add the name under rejected cookies if a site renames it.
             'reject_cookies'   => Settings::list('cache_reject_cookies', 'rapida_cache_reject_cookies'),
             'reject_ua'        => Settings::list('cache_reject_ua', 'rapida_cache_reject_ua'),
             'cache_query'      => Settings::list('cache_query_strings', 'rapida_cache_query_strings'),
@@ -106,18 +141,19 @@ final class DropIn
             'dynamic_cookies'  => self::cookieNames(Settings::list('cache_dynamic_cookies', 'rapida_cache_dynamic_cookies')),
             'mandatory_cookies' => self::cookieNames(Settings::list('cache_mandatory_cookies', 'rapida_cache_mandatory_cookies')),
             'search'           => Settings::on('cache_search'),
-            'logged_in'        => Settings::on('cache_logged_user'),
-            'secret'           => self::secret(),
         ];
 
-        wp_mkdir_p(dirname(self::configFile()));
-        // Cache files are read by PHP only; block direct web access (Apache) and listings.
-        if (wp_mkdir_p(self::cacheDir()) && ! is_file(self::cacheDir() . '/.htaccess')) {
-            file_put_contents(self::cacheDir() . '/.htaccess', "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
-            file_put_contents(self::cacheDir() . '/index.php', "<?php\n// Silence.\n");
+        // Cache and config files are read by PHP only; block direct web access (Apache) and listings.
+        if (wp_mkdir_p(self::configDir()) && ! is_file(self::baseDir() . '/.htaccess')) {
+            file_put_contents(self::baseDir() . '/.htaccess', "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
         }
-        $tmp = self::configFile() . '.' . uniqid('', true) . '.tmp';
-        file_put_contents($tmp, "<?php\ndefined('ABSPATH') || exit;\nreturn " . var_export($cfg, true) . ";\n", LOCK_EX); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export -- writes the drop-in config as a PHP array.
+        foreach ([self::baseDir(), self::cacheDir(), self::configDir()] as $dir) {
+            if (! is_file($dir . '/index.php')) {
+                file_put_contents($dir . '/index.php', "<?php\n// Silence.\n");
+            }
+        }
+        $tmp = self::configFile() . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        file_put_contents($tmp, (string) wp_json_encode($cfg), LOCK_EX);
         rename($tmp, self::configFile()); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
 
         // A plugin update replaces the plugin files but not the copied drop-in: refresh our copy here.
@@ -134,16 +170,16 @@ final class DropIn
     public static function syncHost(): void
     {
         // The stored home, not home_url(): multilingual domain modes filter that per request.
-        $url  = (array) wp_parse_url((string) get_option('home'));
-        $host = (string) RequestKey::host(($url['host'] ?? '') . (isset($url['port']) ? ':' . $url['port'] : ''));
-        $old  = (string) get_option('rapida_cache_host', '');
-        if ($host === '' || $old === $host) {
+        $key = self::siteKey((string) get_option('home'));
+        $old = (string) get_option('rapida_cache_host', '');
+        if ($key === '' || str_starts_with($key, '~') || $old === $key) {
             return;
         }
-        update_option('rapida_cache_host', $host, true);
-        if (preg_match('/^[a-z0-9.-]+(_\d{1,5})?$/', $old) === 1 && ! str_contains($old, '..')) {
-            wp_delete_file(WP_CONTENT_DIR . '/rapida-config/' . $old . '.php');
-            Purger::deleteTree(self::cacheDir() . '/' . $old);
+        update_option('rapida_cache_host', $key, true);
+        // Only this site's own config and pages: other sites on the old host keep theirs.
+        if (preg_match('/^[a-z0-9.-]+(_\d{1,5})?(~[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/', $old) === 1 && ! str_contains($old, '..')) {
+            wp_delete_file(self::configDir() . '/' . $old . '.json');
+            Purger::deleteTree(self::cacheDir() . '/' . str_replace('~', '/', $old));
         }
         Purger::all();
     }
@@ -177,20 +213,11 @@ final class DropIn
     }
 
 
-    private static function secret(): string
-    {
-        $secret = (string) get_option('rapida_cache_secret', '');
-        if ($secret === '') {
-            $secret = wp_generate_password(64, true, true);
-            update_option('rapida_cache_secret', $secret, false);
-        }
-        return $secret;
-    }
 
     /** @return array<string, mixed> */
     public static function config(): array
     {
-        $cfg = is_file(self::configFile()) ? include self::configFile() : null;
+        $cfg = is_file(self::configFile()) ? json_decode((string) file_get_contents(self::configFile()), true) : null;
         return is_array($cfg) ? $cfg : [];
     }
 

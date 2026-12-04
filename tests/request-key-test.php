@@ -46,12 +46,6 @@ $check('phone gets mobile', $req('/', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone
 $check('ipad gets desktop', $req('/', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPad; CPU OS 17_0) Mobile/15E148']), '/c/shop.test/index-https.html');
 $check('http gets plain', $req('/', ['HTTPS' => 'off']), '/c/shop.test/index.html');
 $check('percent case folded', $req('/kategoria/%C5%82%C3%B3d%C5%BA/'), '/c/shop.test/kategoria/%c5%82%c3%b3d%c5%ba/index-https.html');
-$lcfg = ['logged_in' => true, 'secret' => 's3cret'] + $cfg;
-$a = RequestKey::cacheFile(['REQUEST_URI' => '/'] + $base, ['wordpress_logged_in_x' => 'alice|1|tok|mac'], $lcfg);
-$b = RequestKey::cacheFile(['REQUEST_URI' => '/'] + $base, ['wordpress_logged_in_x' => 'bob|1|tok|mac'], $lcfg);
-$check('logged-in cache gets a private file', is_string($a) && str_contains($a, '/c/shop.test/index-u') && $a !== $b, true);
-$check('logged-in key needs the secret', RequestKey::cacheFile(['REQUEST_URI' => '/'] + $base, ['wordpress_logged_in_x' => 'a'], ['logged_in' => true, 'secret' => ''] + $cfg), null);
-$check('logged-in still bypasses with a cart', RequestKey::cacheFile(['REQUEST_URI' => '/'] + $base, ['wordpress_logged_in_x' => 'a', 'woocommerce_items_in_cart' => '1'], $lcfg), null);
 $check('broken pattern bypasses', RequestKey::cacheFile(['REQUEST_URI' => '/'] + $base, [], ['reject_uri' => ['(']] + $cfg), null);
 
 // B2: tracking families and the filtered list from the config.
@@ -76,7 +70,6 @@ $check('array value bypasses', $cur(['wmc_current_currency' => ['a']]), null);
 $check('variant with allowed query', is_string($q = $cur(['wmc_current_currency' => 'EUR'], '/?lang=de')) && RequestKey::isVariant($q) && $q !== $eur, true);
 $check('variant detected', RequestKey::isVariant((string) $eur), true);
 $check('plain copy is not a variant', RequestKey::isVariant('/c/shop.test/index-mobile-https.html'), false);
-$check('user copy is not a variant', RequestKey::isVariant((string) $a), false);
 $check('query copy is a variant', RequestKey::isVariant((string) $req('/?lang=de')), true);
 $mcfg = ['mandatory_cookies' => ['consent']] + $cfg;
 $check('mandatory cookie missing bypasses', RequestKey::cacheFile(['REQUEST_URI' => '/'] + $base, [], $mcfg, $why), null);

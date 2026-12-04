@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings > Rapida: cache status, Clear cache, Preload now and the cache and preload settings.
+ * Settings > Rapida: cache status, Clear cache and the cache settings.
  * Admin bar: "Clear cache" and "Clear this page".
  *
  * @package Rapida
@@ -13,7 +13,6 @@ namespace Rapida\Admin;
 use Rapida\Cache\DropIn;
 use Rapida\Cache\Purger;
 use Rapida\Contract\HasHooks;
-use Rapida\Preload\Preloader;
 use Rapida\Settings;
 
 defined('ABSPATH') || exit;
@@ -74,8 +73,7 @@ final class Page implements HasHooks
             'cache'   => [__('Page cache', 'rapida'), __('Pages are stored as static files and served before WordPress loads. Cart, checkout, account and visitors with something in the cart always get a fresh page.', 'rapida'), [
                 'cache_mobile'            => ['bool', __('Cache pages for phones', 'rapida'), ''],
                 'do_caching_mobile_files' => ['bool', __('Keep a separate copy for phones', 'rapida'), __('Needed when the theme prints different HTML on phones.', 'rapida')],
-                'cache_logged_user'       => ['bool', __('Cache for logged-in users', 'rapida'), __('One private copy per login session. Leave off unless members browse a lot.', 'rapida')],
-                'purge_cron_interval'     => ['number', __('Rebuild cached pages after', 'rapida'), __('0 keeps pages until content changes. Expired pages are warmed again from the sitemap.', 'rapida')],
+                'purge_cron_interval'     => ['number', __('Rebuild cached pages after', 'rapida'), __('0 keeps pages until content changes.', 'rapida')],
                 'purge_cron_unit'         => ['select', __('Unit', 'rapida'), ''],
                 'cache_reject_uri'        => ['list', __('Never cache these URLs', 'rapida'), __('One path or pattern per line, for example /promo/(.*)', 'rapida')],
                 'cache_reject_cookies'    => ['list', __('Never cache when these cookies are set', 'rapida'), __('Cookie name or the start of it.', 'rapida')],
@@ -85,14 +83,6 @@ final class Page implements HasHooks
                 'cache_mandatory_cookies' => ['list', __('Cache only for visitors with these cookies', 'rapida'), __('Exact cookie name. Visitors without it always get a fresh page.', 'rapida')],
                 'cache_search'            => ['bool', __('Cache search results', 'rapida'), __('Short searches of letters and numbers only. Cleared whenever the home page is.', 'rapida')],
                 'cache_purge_pages'       => ['list', __('Also clear these URLs when any post changes', 'rapida'), __('For example a page that lists the latest posts. Use (.*) for any path, for example /blog/(.*).', 'rapida')],
-                'htaccess_rules'          => ['bool', __('Browser caching and compression rules', 'rapida'), __('Writes a marked block to .htaccess on Apache and LiteSpeed. Nothing is written on nginx.', 'rapida')],
-            ]],
-            'preload' => [__('Preload', 'rapida'), __('Pages are cached before the first visitor asks for them.', 'rapida'), [
-                'manual_preload'       => ['bool', __('Warm the cache from the sitemap', 'rapida'), __('After a full clear and when pages expire.', 'rapida')],
-                'preload_excluded_uri' => ['list', __('Never warm these URLs', 'rapida'), ''],
-                'preload_sitemaps'     => ['list', __('Also warm the pages of these sitemaps', 'rapida'), __('One sitemap URL per line. The usual sitemap addresses are found without this.', 'rapida')],
-                'preload_speed'        => ['number', __('Pages warmed per minute', 'rapida'), __('Lower it on small hosting. Warming also pauses while the server is busy.', 'rapida')],
-                'preload_schedule'     => ['select', __('Warm the whole site again', 'rapida'), __('Catches pages added without a clear.', 'rapida')],
             ]],
         ];
     }
@@ -104,9 +94,6 @@ final class Page implements HasHooks
             'HOUR_IN_SECONDS'   => __('hours', 'rapida'),
             'MINUTE_IN_SECONDS' => __('minutes', 'rapida'),
             'DAY_IN_SECONDS'    => __('days', 'rapida'),
-            'disable'           => __('never', 'rapida'),
-            'daily'             => __('daily', 'rapida'),
-            'weekly'            => __('weekly', 'rapida'),
         ];
         return array_intersect_key($labels, array_flip(Settings::CHOICES[$key] ?? []));
     }
@@ -148,29 +135,18 @@ final class Page implements HasHooks
                 break;
             case 'clear':
                 Purger::all();
-                $message = Settings::on('manual_preload') ? __('Cache cleared. Preloading has started.', 'rapida') : __('Cache cleared.', 'rapida');
+                $message = __('Cache cleared.', 'rapida');
                 break;
             case 'clear_url':
                 $url = esc_url_raw(rawurldecode(sanitize_text_field(wp_unslash((string) ($_GET['url'] ?? '')))));
                 Purger::url($url);
                 wp_safe_redirect($url !== '' ? $url : home_url('/'));
                 exit;
-            case 'preload':
-                $message = sprintf(
-                    /* translators: %d: number of pages waiting to be warmed */
-                    __('Preload started: %d pages queued.', 'rapida'),
-                    (new Preloader())->crawlSitemap()
-                );
-                break;
-            case 'preload_stop':
-                Preloader::stop();
-                $message = __('Preload stopped.', 'rapida');
-                break;
             default:
                 wp_die(esc_html__('Not allowed.', 'rapida'), 400);
         }
         set_transient('rapida_notice_' . get_current_user_id(), $message, 60);
-        wp_safe_redirect(in_array($do, ['save', 'preload', 'preload_stop'], true) ? self::url() : (wp_get_referer() ? wp_get_referer() : self::url()));
+        wp_safe_redirect($do === 'save' ? self::url() : (wp_get_referer() ? wp_get_referer() : self::url()));
         exit;
     }
 
@@ -218,7 +194,6 @@ final class Page implements HasHooks
     {
         $on      = defined('WP_CACHE') && WP_CACHE && is_file(WP_CONTENT_DIR . '/advanced-cache.php') && DropIn::config() !== [];
         $purged  = @filemtime(Purger::marker());
-        $preload = Preloader::status();
         $values  = Settings::all();
         ?>
         <div class="wrap rapida">
@@ -237,34 +212,10 @@ final class Page implements HasHooks
                             : __('never', 'rapida'));
                         ?>
                     </dd></div>
-                    <div><dt><?php esc_html_e('Preload waiting', 'rapida'); ?></dt><dd><?php echo esc_html(number_format_i18n($preload['queued'])); ?></dd></div>
-                    <div><dt><?php esc_html_e('Warmed in this run', 'rapida'); ?></dt><dd><?php echo esc_html(number_format_i18n($preload['done'])); ?></dd></div>
                 </dl>
-                <?php if ($preload['busy'] > 0) : ?>
-                    <p><?php esc_html_e('Preload is paused while the server is busy and goes on once the load drops.', 'rapida'); ?></p>
-                <?php endif; ?>
                 <p class="rapida-actions">
                     <a class="button button-primary" href="<?php echo esc_url(self::action('clear')); ?>"><?php esc_html_e('Clear cache', 'rapida'); ?></a>
-                    <a class="button" href="<?php echo esc_url(self::action('preload')); ?>"><?php esc_html_e('Preload now', 'rapida'); ?></a>
-                    <?php if ($preload['queued'] > 0) : ?>
-                        <a class="button" href="<?php echo esc_url(self::action('preload_stop')); ?>"><?php esc_html_e('Stop preload', 'rapida'); ?></a>
-                    <?php endif; ?>
                 </p>
-                <?php if ($preload['failed'] !== []) : ?>
-                    <details>
-                        <summary><?php echo esc_html(sprintf(
-                            /* translators: %d: number of pages */
-                            _n('%d page was not cached by the last preload', '%d pages were not cached by the last preload', count($preload['failed']), 'rapida'),
-                            count($preload['failed'])
-                        )); ?></summary>
-                        <p><?php esc_html_e('Status 200 means the page loaded but was not stored: an exclusion rule or the page itself prevents caching. 0 means no answer in time.', 'rapida'); ?></p>
-                        <ul>
-                            <?php foreach ($preload['failed'] as $url => $code) : ?>
-                                <li><code><?php echo (int) $code; ?></code> <a href="<?php echo esc_url((string) $url); ?>"><?php echo esc_html((string) $url); ?></a></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </details>
-                <?php endif; ?>
             </section>
 
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">

@@ -34,7 +34,7 @@ final class RequestKey
     public const IGNORED_QUERY_PREFIX = ['utm_', 'mtm_', 'pk_', 'hsa_', 'sfmc_'];
 
     /** Response headers a cached copy may replay. Never Set-Cookie: a stored cookie would go to every visitor. */
-    public const REPLAY_HEADERS = ['link', 'x-robots-tag', 'content-security-policy', 'content-language'];
+    public const REPLAY_HEADERS = ['link', 'x-robots-tag', 'content-language'];
 
     /** Shared copies (cookie, query or search variants) one URL may hold, so visitors cannot fill the disk. */
     public const MAX_VARIANTS = 50;

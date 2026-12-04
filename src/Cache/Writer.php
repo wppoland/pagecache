@@ -104,7 +104,9 @@ final class Writer implements HasHooks
             $name  = strtolower((string) strstr($header, ':', true));
             $value = strtolower($header);
             if (($name === 'set-cookie' && ! self::sharedCookie($header)) || ($name === 'content-type' && ! str_contains($value, 'text/html'))
-                || ($name === 'cache-control' && (str_contains($value, 'no-store') || str_contains($value, 'private')))) {
+                || ($name === 'cache-control' && (str_contains($value, 'no-store') || str_contains($value, 'private')))
+                // A policy may carry a per-response nonce; a stored copy would reuse it for every visitor.
+                || str_starts_with($name, 'content-security-policy')) {
                 return self::bypass($name);
             }
         }
@@ -141,7 +143,7 @@ final class Writer implements HasHooks
             self::bypass('variant-limit');
             return;
         }
-        $tmp = $file . '.' . uniqid('', true) . '.tmp';
+        $tmp = $file . '.' . bin2hex(random_bytes(8)) . '.tmp';
         if (file_put_contents($tmp, RequestKey::headerLine(headers_list()) . $html, LOCK_EX) !== false) {
             rename($tmp, $file); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
         }

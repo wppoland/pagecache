@@ -22,7 +22,13 @@ defined('ABSPATH') || exit;
     // Per-site JSON config written by DropIn::writeConfig(). A subdirectory site (multisite, or a
     // WordPress in /blog) has its own file named host~segment: the longest matching path wins.
     // WP_CONTENT_DIR is the only location known this early: the drop-in runs before WordPress loads.
-    $dir      = WP_CONTENT_DIR . '/cache/rapida/_config/';
+    // The cache sits in one folder with a random name (see DropIn::cacheDir()); glob finds it.
+    $found = glob(WP_CONTENT_DIR . '/cache/rapida/*/_config', GLOB_ONLYDIR);
+    $found = $found === false ? [] : preg_grep('#/cache/rapida/[a-f0-9]{32}/_config$#', $found);
+    if (count($found) !== 1) {
+        return;
+    }
+    $dir      = reset($found) . '/';
     $segments = array_values(array_filter(explode('/', (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH)), static fn (string $s): bool => $s !== '')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.WP.AlternativeFunctions.parse_url_parse_url -- each segment is checked against a strict pattern below.
     $config   = '';
     for ($i = min(3, count($segments)); $i >= 0 && $config === ''; $i--) {

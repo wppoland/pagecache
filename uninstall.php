@@ -1,6 +1,6 @@
 <?php
 /**
- * Removes what Rapida added: its drop-in, its WP_CACHE line, its .htaccess block, the cache and
+ * Removes what Rapida added: its drop-in, its WP_CACHE line, the cache and
  * config folders, its options and its scheduled events. Settings and the cache are shared with
  * Rapida PRO and the paid edition, so they stay while one of those is still installed.
  *
@@ -26,7 +26,7 @@ require_once __DIR__ . '/autoload.php';
 // Deactivation did this already; repeated in case the plugin was deleted without it (files removed by hand).
 Rapida\Plugin::deactivate();
 
-foreach (['rapida_settings', 'rapida_cache_host', 'rapida_preload_queue', 'rapida_preload_state'] as $rapida_option) {
+foreach (['rapida_settings', 'rapida_cache_host', 'rapida_cache_token'] as $rapida_option) {
     delete_option($rapida_option);
 }
 delete_transient('rapida_install_error');

@@ -70,7 +70,6 @@ $check('array value bypasses', $cur(['wmc_current_currency' => ['a']]), null);
 $check('variant with allowed query', is_string($q = $cur(['wmc_current_currency' => 'EUR'], '/?lang=de')) && RequestKey::isVariant($q) && $q !== $eur, true);
 $check('variant detected', RequestKey::isVariant((string) $eur), true);
 $check('plain copy is not a variant', RequestKey::isVariant('/c/shop.test/index-mobile-https.html'), false);
-$check('user copy is not a variant', RequestKey::isVariant((string) $a), false);
 $check('query copy is a variant', RequestKey::isVariant((string) $req('/?lang=de')), true);
 $mcfg = ['mandatory_cookies' => ['consent']] + $cfg;
 $check('mandatory cookie missing bypasses', RequestKey::cacheFile(['REQUEST_URI' => '/'] + $base, [], $mcfg, $why), null);

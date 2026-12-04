@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Rapida - Page Cache and Preload
+ * Plugin Name:       Rapida - Page Cache
  * Plugin URI:        https://plogins.com/rapida/
- * Description:       Page cache served before WordPress loads, with sitemap preload, WooCommerce-safe purging and browser caching rules.
- * Version:           1.0.2
+ * Description:       Page cache served before WordPress loads, with WooCommerce-safe purging.
+ * Version:           1.0.3
  * Requires at least: 6.9
  * Requires PHP:      8.1
  * Author:            WPPoland
@@ -32,7 +32,7 @@ if (function_exists('rapida_fs') || defined('RAPIDA_FS_ID') || defined('RAPIDA_V
     return;
 }
 
-const RAPIDA_VERSION = '1.0.2';
+const RAPIDA_VERSION = '1.0.3';
 define('RAPIDA_DIR', plugin_dir_path(__FILE__));
 define('RAPIDA_URL', plugin_dir_url(__FILE__));
 

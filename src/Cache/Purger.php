@@ -1,7 +1,7 @@
 <?php
 /**
  * Deletes cached files when content changes. URLs are collected during the request and purged
- * once on shutdown, then handed to the preloader.
+ * once on shutdown.
  *
  * @package Rapida
  */
@@ -69,24 +69,21 @@ final class Purger implements HasHooks
             add_action($hook, [self::class, 'all']);
         }
 
-        add_action('update_option_' . Settings::OPTION, [self::class, 'onSettings'], 10, 2);
+        add_action('update_option_' . Settings::OPTION, [self::class, 'all']);
         add_action('shutdown', [$this, 'flush']);
     }
 
-    /**
-     * Preload settings never change a page's HTML, so they do not empty the cache.
-     *
-     * @param mixed $old
-     * @param mixed $new
-     */
-    public static function onSettings($old, $new): void
+    /** Hourly: deletes cached pages older than the lifespan set under Rebuild cached pages after. */
+    public static function expire(): void
     {
-        $quiet   = '/^preload_/';
-        $changed = array_keys(array_diff_assoc(array_map('serialize', (array) $new), array_map('serialize', (array) $old)) + array_diff_key((array) $old, (array) $new));
-        foreach ($changed as $key) {
-            if (preg_match($quiet, (string) $key) !== 1) {
-                self::all();
-                return;
+        $lifespan = Settings::lifespan();
+        $dir      = DropIn::cacheDir() . '/' . DropIn::host();
+        if ($lifespan <= 0 || ! is_dir($dir)) {
+            return;
+        }
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->isFile() && $file->getMTime() + $lifespan < time()) {
+                wp_delete_file($file->getPathname());
             }
         }
     }
@@ -342,8 +339,6 @@ final class Purger implements HasHooks
         }
         $urls = self::$all ? [] : array_keys(self::$queue);
         if (self::$all) {
-            /** Before the whole cache is deleted; the preloader notes which pages were cached. */
-            do_action('rapida_before_full_purge');
             self::deleteTree(DropIn::cacheDir() . '/' . str_replace('~', '/', DropIn::siteKey()));
             DropIn::writeConfig();
         } else {

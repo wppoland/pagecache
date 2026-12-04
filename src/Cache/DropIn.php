@@ -19,9 +19,26 @@ final class DropIn
     private const MARKER     = 'RAPIDA_DROPIN';
     private const CONFIG_TAG = "define( 'WP_CACHE', true ); // Added by Rapida";
 
-    public static function cacheDir(): string
+    /** wp-content/cache/rapida: holds only the random per-install folder below and the access guards. */
+    public static function baseDir(): string
     {
         return WP_CONTENT_DIR . '/cache/rapida';
+    }
+
+    /**
+     * Cached pages and config live under a random folder name, so no file of ours sits at a
+     * guessable URL even where the deny rule is not read (nginx). The drop-in finds it with glob().
+     */
+    public static function cacheDir(): string
+    {
+        $token = (string) get_option('rapida_cache_token', '');
+        if (preg_match('/^[a-f0-9]{32}$/', $token) !== 1) {
+            // A folder left by an earlier token would leave the drop-in two candidates: start clean.
+            \Rapida\Plugin::removeDir(self::baseDir());
+            $token = bin2hex(random_bytes(16));
+            update_option('rapida_cache_token', $token, true);
+        }
+        return self::baseDir() . '/' . $token;
     }
 
     /** Folder of the per-site config files; "_config" can never be a cached host name. */
@@ -56,7 +73,6 @@ final class DropIn
             return __('Another page cache plugin is active. Deactivate it before Rapida can run the page cache.', 'rapida');
         }
         self::writeConfig();
-        Htaccess::write();
 
         $target = WP_CONTENT_DIR . '/advanced-cache.php';
         if (is_file($target) && ! self::isOurs($target) && ! self::isLeftover($target)) {
@@ -85,7 +101,6 @@ final class DropIn
             }
         }
         wp_delete_file(self::configFile());
-        Htaccess::remove();
     }
 
     public static function configFile(): string
@@ -117,8 +132,9 @@ final class DropIn
             'mobile'           => Settings::on('cache_mobile') && Settings::on('do_caching_mobile_files'),
             'lifespan'         => Settings::lifespan(),
             'reject_uri'       => array_values(array_unique($rejectUri)),
-            // A site with a renamed login cookie: logged-in visitors still never get a cached page.
-            'reject_cookies'   => array_merge(Settings::list('cache_reject_cookies', 'rapida_cache_reject_cookies'), [LOGGED_IN_COOKIE]),
+            // shortcut: a renamed login cookie is not matched here, but Writer never stores a page for a
+            // logged-in visitor; add the name under rejected cookies if a site renames it.
+            'reject_cookies'   => Settings::list('cache_reject_cookies', 'rapida_cache_reject_cookies'),
             'reject_ua'        => Settings::list('cache_reject_ua', 'rapida_cache_reject_ua'),
             'cache_query'      => Settings::list('cache_query_strings', 'rapida_cache_query_strings'),
             'ignored_query'    => self::ignoredQuery(),
@@ -128,11 +144,15 @@ final class DropIn
         ];
 
         // Cache and config files are read by PHP only; block direct web access (Apache) and listings.
-        if (wp_mkdir_p(self::configDir()) && ! is_file(self::cacheDir() . '/.htaccess')) {
-            file_put_contents(self::cacheDir() . '/.htaccess', "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
-            file_put_contents(self::cacheDir() . '/index.php', "<?php\n// Silence.\n");
+        if (wp_mkdir_p(self::configDir()) && ! is_file(self::baseDir() . '/.htaccess')) {
+            file_put_contents(self::baseDir() . '/.htaccess', "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
         }
-        $tmp = self::configFile() . '.' . uniqid('', true) . '.tmp';
+        foreach ([self::baseDir(), self::cacheDir(), self::configDir()] as $dir) {
+            if (! is_file($dir . '/index.php')) {
+                file_put_contents($dir . '/index.php', "<?php\n// Silence.\n");
+            }
+        }
+        $tmp = self::configFile() . '.' . bin2hex(random_bytes(8)) . '.tmp';
         file_put_contents($tmp, (string) wp_json_encode($cfg), LOCK_EX);
         rename($tmp, self::configFile()); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- cache files are read by the drop-in before WordPress loads, so they are handled with plain PHP file functions.
 

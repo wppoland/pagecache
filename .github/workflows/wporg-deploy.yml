@@ -1,0 +1,69 @@
+name: Deploy to wordpress.org
+
+# Publishes rapida to the WordPress.org plugin directory when a version tag is
+# pushed. Nothing else triggers it: no push to main, no manual run.
+#
+# The job fails unless the tag, the Version header in rapida.php and the Stable
+# tag in readme.txt all carry the same version, so a stray tag cannot ship a
+# different release than the one prepared.
+#
+# Requires the repository secrets SVN_USERNAME and SVN_PASSWORD (a wordpress.org
+# account allowed to commit to plugins.svn.wordpress.org/rapida).
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write   # GitHub release with the generated zip
+
+concurrency:
+  group: wporg-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to wordpress.org
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check tag, plugin header and stable tag
+        id: version
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          HEADER=$(grep -m1 -iE '^[[:space:]]*\*?[[:space:]]*Version:' rapida.php | sed -E 's/^[^:]*:[[:space:]]*//' | tr -d '\r' | awk '{print $1}')
+          STABLE=$(grep -m1 -iE '^[[:space:]]*Stable tag:' readme.txt | sed -E 's/^[^:]*:[[:space:]]*//' | tr -d '\r' | awk '{print $1}')
+          echo "tag=$TAG header=$HEADER stable=$STABLE"
+          if [ -z "$HEADER" ]; then echo "::error::No Version header in rapida.php"; exit 1; fi
+          if [ -z "$STABLE" ]; then echo "::error::No Stable tag in readme.txt"; exit 1; fi
+          if [ "$VERSION" != "$HEADER" ]; then echo "::error::Tag $VERSION does not match the plugin header $HEADER"; exit 1; fi
+          if [ "$VERSION" != "$STABLE" ]; then echo "::error::Tag $VERSION does not match the readme Stable tag $STABLE"; exit 1; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+
+      # Copies the tagged tree to SVN trunk using the existing .distignore (the
+      # same file scripts/build-zip.sh uses), and .wordpress-org to SVN assets.
+      - name: Deploy to wordpress.org
+        id: deploy
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        with:
+          generate-zip: true
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: rapida
+          VERSION: ${{ steps.version.outputs.version }}
+          ASSETS_DIR: 
+
+      - name: Attach the plugin zip to a GitHub release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          files: ${{ steps.deploy.outputs.zip-path }}
+          generate_release_notes: true

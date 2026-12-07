@@ -19,8 +19,8 @@ defined('ABSPATH') || exit;
     if (preg_match('/^[a-z0-9.-]+(:\d{1,5})?$/', $host) !== 1 || str_contains($host, '..')) {
         return;
     }
-    // Per-site JSON config written by DropIn::writeConfig(). A subdirectory site (multisite, or a
-    // WordPress in /blog) has its own file named host~segment: the longest matching path wins.
+    // Per-site JSON config written by DropIn::writeConfig(). A WordPress in a subdirectory
+    // (/blog) has its own file named host~segment: the longest matching path wins.
     // WP_CONTENT_DIR is the only location known this early: the drop-in runs before WordPress loads.
     // The cache sits in one folder with a random name (see DropIn::cacheDir()); glob finds it.
     $found = glob(WP_CONTENT_DIR . '/cache/rapida/*/_config', GLOB_ONLYDIR);

@@ -27,6 +27,15 @@ final class Plugin
 
     public static function boot(): void
     {
+        // A site turned into a network after activation: stay off rather than run a cache built for one site.
+        if (is_multisite()) {
+            add_action('admin_notices', static function (): void {
+                if (current_user_can('activate_plugins')) {
+                    echo '<div class="notice notice-error"><p>' . esc_html__('Rapida is paused: it does not support multisite. Deactivate it.', 'rapida') . '</p></div>';
+                }
+            });
+            return;
+        }
         if (self::otherCacheActive()) {
             add_action('admin_notices', static function (): void {
                 if (current_user_can('activate_plugins')) {
@@ -55,6 +64,10 @@ final class Plugin
 
     public static function activate(): void
     {
+        if (is_multisite()) {
+            deactivate_plugins(plugin_basename(RAPIDA_DIR . 'rapida.php'));
+            wp_die(esc_html__('Rapida supports single-site WordPress only. It cannot be activated on a multisite network.', 'rapida'));
+        }
         if (self::otherCacheActive() || (function_exists('is_plugin_active') && is_plugin_active('wp-rocket/wp-rocket.php'))) {
             deactivate_plugins(plugin_basename(RAPIDA_DIR . 'rapida.php'));
             wp_die(esc_html__('Deactivate WP Rocket first. Rapida and WP Rocket both run a page cache drop-in, so only one of them can be active.', 'rapida'));

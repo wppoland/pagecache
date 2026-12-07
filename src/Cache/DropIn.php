@@ -49,7 +49,7 @@ final class DropIn
 
     /**
      * Config name for this site: the host, then each segment of the home path joined with "~",
-     * so subdirectory sites (multisite or a WordPress in /blog) on one host each have their own.
+     * so a WordPress in a subdirectory (/blog) has its own next to one at the root of the same host.
      */
     public static function siteKey(string $home = ''): string
     {

@@ -4,7 +4,7 @@ Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -57,6 +57,10 @@ The header names the reason: `cookie` (logged in, cart or session cookie), `quer
 
 Yes. Rapida never writes `object-cache.php` and never flushes the object cache when it clears pages.
 
+= Does it work on multisite? =
+
+No. Rapida is for single-site WordPress and does not activate on a multisite network.
+
 = Can I run it together with another page cache plugin? =
 
 No. Two plugins cannot share `advanced-cache.php`. Rapida refuses to activate while WP Rocket is active and does not overwrite a drop-in that belongs to another plugin.
@@ -70,6 +74,9 @@ No. Two plugins cannot share `advanced-cache.php`. Rapida refuses to activate wh
 Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and its scheduled task. Deleting the plugin also removes its settings. Nothing that belongs to another plugin is touched.
 
 == Changelog ==
+
+= 1.0.4 =
+* Single-site only: Rapida does not activate on a multisite network and pauses itself if a site becomes one.
 
 = 1.0.3 =
 * Cached pages and the cache settings live in a folder with a random name, so no cached file has a guessable address.

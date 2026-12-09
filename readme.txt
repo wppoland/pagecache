@@ -4,7 +4,7 @@ Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,7 +51,7 @@ If `wp-config.php` is not writable, add `define( 'WP_CACHE', true );` to it your
 
 = Why does a page show BYPASS? =
 
-The header names the reason: `cookie` (logged in, cart or session cookie), `query` (a query parameter that is not cached), `uri` (an excluded URL), `woocommerce` (cart, checkout or account) and so on. Add `?norapida` to a URL to see the page without Rapida.
+The header names the reason: `cookie` (logged in, cart or session cookie), `auth` (HTTP authentication), `query` (a query parameter that is not cached), `uri` (an excluded URL), `woocommerce` (cart, checkout or account) and so on. Add `?norapida` to a URL to see the page without Rapida.
 
 = Does it work with Redis or another object cache? =
 
@@ -74,6 +74,9 @@ No. Two plugins cannot share `advanced-cache.php`. Rapida refuses to activate wh
 Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and its scheduled task. Deleting the plugin also removes its settings. Nothing that belongs to another plugin is touched.
 
 == Changelog ==
+
+= 1.0.5 =
+* Requests with HTTP authentication (Basic, Bearer, Digest) are never served from or stored in the cache, as a page may be personalised by those credentials.
 
 = 1.0.4 =
 * Single-site only: Rapida does not activate on a multisite network and pauses itself if a site becomes one.

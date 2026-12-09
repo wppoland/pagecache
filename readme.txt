@@ -2,7 +2,7 @@
 Contributors: motylanogha
 Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.0.5
 License: GPLv2 or later
@@ -76,6 +76,7 @@ Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and
 == Changelog ==
 
 = 1.0.5 =
+* Tested with WordPress 7.2.
 * Requests with HTTP authentication (Basic, Bearer, Digest) are never served from or stored in the cache, as a page may be personalised by those credentials.
 
 = 1.0.4 =

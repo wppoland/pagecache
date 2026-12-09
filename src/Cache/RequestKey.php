@@ -67,6 +67,14 @@ final class RequestKey
             return self::bypass($reason, 'method');
         }
 
+        // HTTP authentication (Basic, Bearer, Digest): a page may be personalised by
+        // the credentials without a WordPress login, so it is never served from or stored in the cache.
+        foreach (['HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION', 'PHP_AUTH_USER', 'PHP_AUTH_DIGEST'] as $auth) {
+            if (($server[$auth] ?? '') !== '') {
+                return self::bypass($reason, 'auth');
+            }
+        }
+
         $host = self::host((string) ($server['HTTP_HOST'] ?? ''));
         if ($host === null || $host !== ($cfg['host'] ?? null)) {
             return self::bypass($reason, 'host');

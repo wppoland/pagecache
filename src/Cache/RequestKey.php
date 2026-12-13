@@ -34,7 +34,7 @@ final class RequestKey
     public const IGNORED_QUERY_PREFIX = ['utm_', 'mtm_', 'pk_', 'hsa_', 'sfmc_'];
 
     /** Response headers a cached copy may replay. Never Set-Cookie: a stored cookie would go to every visitor. */
-    public const REPLAY_HEADERS = ['link', 'x-robots-tag', 'content-language'];
+    public const REPLAY_HEADERS = ['link', 'x-robots-tag', 'content-language', 'vary', 'cache-control'];
 
     /** Shared copies (cookie, query or search variants) one URL may hold, so visitors cannot fill the disk. */
     public const MAX_VARIANTS = 50;
@@ -173,6 +173,54 @@ final class RequestKey
             }
         }
         return array_slice($keep, 0, 20);
+    }
+
+    /**
+     * True when an origin Vary header names only what this cache already keys on, so one stored
+     * copy is right for everyone who gets it. "*" or a field such as Accept-Language is not.
+     *
+     * @param array<string, mixed> $cfg Drop-in config.
+     */
+    public static function varyCovered(string $header, array $cfg): bool
+    {
+        $known = ['', 'cookie', 'accept-encoding'];
+        if (! empty($cfg['mobile'])) {
+            $known[] = 'user-agent';
+        }
+        foreach (explode(',', strtolower(substr($header, (int) strpos($header, ':') + 1))) as $field) {
+            if (! in_array(trim($field), $known, true)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Vary header for a cached copy: the origin's Vary values plus what this cache keys on
+     * (cookies always, the user agent when mobile pages are cached apart), so a proxy or CDN
+     * downstream never hands one visitor's variant to another.
+     *
+     * @param array<int, string> $replay Stored headers.
+     * @param array<string, mixed> $cfg  Drop-in config.
+     */
+    public static function vary(array $replay, array $cfg): string
+    {
+        $fields = ['Cookie'];
+        if (! empty($cfg['mobile'])) {
+            $fields[] = 'User-Agent';
+        }
+        foreach ($replay as $header) {
+            if (strtolower(trim((string) strstr($header, ':', true))) === 'vary') {
+                $fields = array_merge($fields, array_map('trim', explode(',', substr($header, (int) strpos($header, ':') + 1))));
+            }
+        }
+        $unique = [];
+        foreach ($fields as $field) {
+            if ($field !== '' && ! isset($unique[strtolower($field)])) {
+                $unique[strtolower($field)] = $field;
+            }
+        }
+        return 'Vary: ' . implode(', ', $unique);
     }
 
     /**

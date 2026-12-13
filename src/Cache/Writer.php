@@ -100,11 +100,13 @@ final class Writer implements HasHooks
         if ($skip !== false) {
             return self::bypass($skip);
         }
+        $cfg = DropIn::config();
         foreach (headers_list() as $header) {
             $name  = strtolower((string) strstr($header, ':', true));
             $value = strtolower($header);
             if (($name === 'set-cookie' && ! self::sharedCookie($header)) || ($name === 'content-type' && ! str_contains($value, 'text/html'))
-                || ($name === 'cache-control' && (str_contains($value, 'no-store') || str_contains($value, 'private')))
+                || ($name === 'cache-control' && (str_contains($value, 'no-store') || str_contains($value, 'private') || str_contains($value, 'no-cache')))
+                || ($name === 'vary' && ! RequestKey::varyCovered($header, $cfg))
                 // A policy may carry a per-response nonce; a stored copy would reuse it for every visitor.
                 || str_starts_with($name, 'content-security-policy')) {
                 return self::bypass($name);
@@ -115,7 +117,6 @@ final class Writer implements HasHooks
         if (is_string($canonical) && ! RequestKey::within($path, (string) wp_parse_url($canonical, PHP_URL_PATH))) {
             return self::bypass('non-canonical');
         }
-        $cfg    = DropIn::config();
         $reason = 'config';
         $file   = $cfg === [] ? null : RequestKey::cacheFile($_SERVER, $_COOKIE, $cfg, $reason); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         if ($file === null) {

@@ -70,8 +70,11 @@ defined('ABSPATH') || exit;
     header('X-Rapida-Cache: HIT');
     header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
     foreach ((array) $replay as $line) {
-        header($line, false);
+        if (stripos($line, 'vary:') !== 0) {
+            header($line, false);
+        }
     }
+    header(\Rapida\Cache\RequestKey::vary((array) $replay, $cfg));
     $since = strtotime((string) ($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only parsed as a date.
     if ($since !== false && $since >= $mtime) {
         http_response_code(304);

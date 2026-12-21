@@ -4,7 +4,7 @@ Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ No. Two plugins cannot share `advanced-cache.php`. Rapida refuses to activate wh
 Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and its scheduled task. Deleting the plugin also removes its settings. Nothing that belongs to another plugin is touched.
 
 == Changelog ==
+
+= 1.0.7 =
+* Pages whose Vary names Cookie or User-Agent are no longer stored: the cache keys on a few configured cookies and on mobile or desktop only, so one copy could reach the wrong visitor.
 
 = 1.0.6 =
 * Cached pages keep the origin Cache-Control and Vary headers and always send Vary: Cookie (plus User-Agent when mobile pages are cached apart), so a proxy or CDN never mixes variants.

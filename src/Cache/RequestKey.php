@@ -176,17 +176,14 @@ final class RequestKey
     }
 
     /**
-     * True when an origin Vary header names only what this cache already keys on, so one stored
-     * copy is right for everyone who gets it. "*" or a field such as Accept-Language is not.
-     *
-     * @param array<string, mixed> $cfg Drop-in config.
+     * True when an origin Vary header names only Accept-Encoding (the server compresses on output),
+     * so one stored copy is right for everyone who gets it. Cookie and User-Agent are not covered:
+     * the cache keys on a few configured cookies and on mobile or desktop only, so a page that
+     * varies on the full value is never stored. "*" or a field such as Accept-Language is not either.
      */
-    public static function varyCovered(string $header, array $cfg): bool
+    public static function varyCovered(string $header): bool
     {
-        $known = ['', 'cookie', 'accept-encoding'];
-        if (! empty($cfg['mobile'])) {
-            $known[] = 'user-agent';
-        }
+        $known = ['', 'accept-encoding'];
         foreach (explode(',', strtolower(substr($header, (int) strpos($header, ':') + 1))) as $field) {
             if (! in_array(trim($field), $known, true)) {
                 return false;

@@ -106,7 +106,7 @@ final class Writer implements HasHooks
             $value = strtolower($header);
             if (($name === 'set-cookie' && ! self::sharedCookie($header)) || ($name === 'content-type' && ! str_contains($value, 'text/html'))
                 || ($name === 'cache-control' && (str_contains($value, 'no-store') || str_contains($value, 'private') || str_contains($value, 'no-cache')))
-                || ($name === 'vary' && ! RequestKey::varyCovered($header, $cfg))
+                || ($name === 'vary' && ! RequestKey::varyCovered($header))
                 // A policy may carry a per-response nonce; a stored copy would reuse it for every visitor.
                 || str_starts_with($name, 'content-security-policy')) {
                 return self::bypass($name);

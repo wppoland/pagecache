@@ -104,10 +104,11 @@ $check('no replayable headers, no line', RequestKey::headerLine(['Set-Cookie: s=
 $check('forged line still filtered', RequestKey::parseHeaderLine('<!--rapida-headers ' . base64_encode(json_encode(['Set-Cookie: a=1', 'Link: <x>'])) . " -->\n"), ['Link: <x>']);
 $check('html first line is not a header line', RequestKey::parseHeaderLine("<!DOCTYPE html>\n"), null);
 $check('vary and cache-control replayed', RequestKey::parseHeaderLine(RequestKey::headerLine(['Vary: Accept-Encoding', 'Cache-Control: max-age=600'])), ['Vary: Accept-Encoding', 'Cache-Control: max-age=600']);
-$check('vary on encoding covered', RequestKey::varyCovered('Vary: Accept-Encoding, Cookie', []), true);
-$check('vary on language not covered', RequestKey::varyCovered('Vary: Accept-Language', []), false);
-$check('vary star not covered', RequestKey::varyCovered('Vary: *', []), false);
-$check('vary on user agent needs mobile copies', [RequestKey::varyCovered('Vary: User-Agent', []), RequestKey::varyCovered('Vary: User-Agent', ['mobile' => true])], [false, true]);
+$check('vary on encoding covered', RequestKey::varyCovered('Vary: Accept-Encoding'), true);
+$check('vary on cookie not covered', RequestKey::varyCovered('Vary: Accept-Encoding, Cookie'), false);
+$check('vary on language not covered', RequestKey::varyCovered('Vary: Accept-Language'), false);
+$check('vary star not covered', RequestKey::varyCovered('Vary: *'), false);
+$check('vary on user agent not covered', RequestKey::varyCovered('Vary: User-Agent'), false);
 $check('vary always names cookie', RequestKey::vary([], []), 'Vary: Cookie');
 $check('vary adds user agent for mobile copies', RequestKey::vary([], ['mobile' => true]), 'Vary: Cookie, User-Agent');
 $check('vary merges origin without duplicates', RequestKey::vary(['Vary: Accept-Encoding, cookie', 'Link: <x>'], ['mobile' => true]), 'Vary: Cookie, User-Agent, Accept-Encoding');

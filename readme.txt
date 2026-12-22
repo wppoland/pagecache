@@ -75,10 +75,14 @@ Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and
 
 == Changelog ==
 
+= Unreleased =
+* Fixed: a "never cache" address typed with Polish letters, such as `/książka/`, now also matches the encoded form that browsers send.
+
 = 1.0.8 =
 * Fixed: on PHP 8.4 and newer the request path was read with `parse_url()`, which rewrites the byte sequence behind letters such as "a with an ogonek". Two addresses differing only in such a letter could then share one cache file.
 * Fixed: the scheme in a cache file name no longer follows an `X-Forwarded-Proto` header unless the site says it sits behind a proxy it trusts (filter `rapida_trust_forwarded_proto`). Anyone can send that header.
 * Fixed: "Another page cache plugin is active" stayed on screen for up to a day after that plugin was deleted. The recorded error is re-checked before it is shown and goes as soon as its cause does.
+* Fixed: a Polish letter such as "ą" in a list setting no longer breaks the entry into pieces. If a list of yours contains "ą", check it and save it again.
 
 = 1.0.7 =
 * Pages whose Vary names Cookie or User-Agent are no longer stored: the cache keys on a few configured cookies and on mobile or desktop only, so one copy could reach the wrong visitor.

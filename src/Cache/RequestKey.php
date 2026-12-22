@@ -81,8 +81,13 @@ final class RequestKey
         }
 
         $uri   = (string) ($server['REQUEST_URI'] ?? '/');
-        $path  = (string) parse_url($uri, PHP_URL_PATH); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- runs before WordPress loads, no WordPress functions exist yet.
-        $query = (string) parse_url($uri, PHP_URL_QUERY); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- runs before WordPress loads, no WordPress functions exist yet.
+        // Split by hand, not with parse_url(): since PHP 8.4 it rewrites bytes it reads as control
+        // characters, and 0x85 is the second byte of "a with an ogonek". A path carrying one came
+        // back changed, so two addresses differing only in such a letter shared one cache file.
+        $cut   = strcspn($uri, '?#');
+        $path  = substr($uri, 0, $cut);
+        $rest  = substr($uri, $cut);
+        $query = $rest !== '' && $rest[0] === '?' ? substr($rest, 1, strcspn($rest, '#') - 1) : '';
         if ($path === '' || str_contains($uri, "\0") || ! self::safePath($path)) {
             return self::bypass($reason, 'path');
         }
@@ -137,7 +142,7 @@ final class RequestKey
         if (! empty($cfg['mobile']) && self::isMobile($ua)) {
             $name .= '-mobile';
         }
-        if (self::isHttps($server)) {
+        if (self::isHttps($server, ! empty($cfg['trust_proxy']))) {
             $name .= '-https';
         }
 
@@ -264,13 +269,18 @@ final class RequestKey
             && preg_match('/iPad|Tablet/i', $ua) !== 1;
     }
 
-    /** @param array<string, mixed> $server */
-    public static function isHttps(array $server): bool
+    /**
+     * Anyone can send X-Forwarded-Proto, and it decides which of the two copies a page is stored as,
+     * so it counts only where the site says it sits behind a proxy it trusts.
+     *
+     * @param array<string, mixed> $server
+     */
+    public static function isHttps(array $server, bool $trustProxy = false): bool
     {
         $https = strtolower((string) ($server['HTTPS'] ?? ''));
         return ($https !== '' && $https !== 'off')
             || ($server['SERVER_PORT'] ?? '') === '443'
-            || strtolower((string) ($server['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+            || ($trustProxy && strtolower((string) ($server['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
     }
 
     private static function bypass(?string &$reason, string $why): ?string

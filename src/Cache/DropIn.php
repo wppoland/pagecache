@@ -66,17 +66,34 @@ final class DropIn
         return (string) RequestKey::host($host);
     }
 
-    /** Install or refresh everything the drop-in needs. Returns an error message or ''. */
-    public static function install(): string
+    /**
+     * What stands between Rapida and the page cache right now, or '' when nothing does. Reads only,
+     * so a recorded install error can be re-checked without writing anything.
+     */
+    public static function blocker(): string
     {
         if (defined('WP_ROCKET_VERSION')) {
             return __('Another page cache plugin is active. Deactivate it before Rapida can run the page cache.', 'rapida');
         }
-        self::writeConfig();
-
         $target = WP_CONTENT_DIR . '/advanced-cache.php';
         if (is_file($target) && ! self::isOurs($target) && ! self::isLeftover($target)) {
             return __('wp-content/advanced-cache.php belongs to another plugin. Remove that plugin first.', 'rapida');
+        }
+        return '';
+    }
+
+    /** Install or refresh everything the drop-in needs. Returns an error message or ''. */
+    public static function install(): string
+    {
+        if (defined('WP_ROCKET_VERSION')) {
+            return self::blocker();
+        }
+        self::writeConfig();
+
+        $target  = WP_CONTENT_DIR . '/advanced-cache.php';
+        $blocker = self::blocker();
+        if ($blocker !== '') {
+            return $blocker;
         }
         if (! self::isOurs($target) || md5_file($target) !== md5_file(RAPIDA_DIR . 'inc/advanced-cache.php')) {
             if (! @copy(RAPIDA_DIR . 'inc/advanced-cache.php', $target)) { // phpcs:ignore PluginCheck.CodeAnalysis.WriteFile.PluginDirectoryWrite -- writes wp-content/advanced-cache.php, not the plugin folder.
@@ -141,6 +158,8 @@ final class DropIn
             'dynamic_cookies'  => self::cookieNames(Settings::list('cache_dynamic_cookies', 'rapida_cache_dynamic_cookies')),
             'mandatory_cookies' => self::cookieNames(Settings::list('cache_mandatory_cookies', 'rapida_cache_mandatory_cookies')),
             'search'           => Settings::on('cache_search'),
+            // Only a site that says so has its X-Forwarded-Proto believed (filter rapida_trust_forwarded_proto).
+            'trust_proxy'      => (bool) apply_filters('rapida_trust_forwarded_proto', false),
         ];
 
         // Cache and config files are read by PHP only; block direct web access (Apache) and listings.

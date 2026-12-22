@@ -75,6 +75,9 @@ Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and
 
 == Changelog ==
 
+= Unreleased =
+* Fixed: a Polish letter such as "ą" in a list setting no longer breaks the entry into pieces. Lists saved before this fix with a damaged "ą" are not repaired: type those entries again and save.
+
 = 1.0.7 =
 * Pages whose Vary names Cookie or User-Agent are no longer stored: the cache keys on a few configured cookies and on mobile or desktop only, so one copy could reach the wrong visitor.
 

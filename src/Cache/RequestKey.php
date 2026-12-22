@@ -87,7 +87,7 @@ final class RequestKey
             return self::bypass($reason, 'path');
         }
 
-        if (self::matchesAny($path, array_merge(self::REJECT_URI, (array) ($cfg['reject_uri'] ?? [])))) {
+        if (self::matchesPath($path, array_merge(self::REJECT_URI, (array) ($cfg['reject_uri'] ?? [])))) {
             return self::bypass($reason, 'uri');
         }
 
@@ -328,6 +328,25 @@ final class RequestKey
             }
         }
         return false;
+    }
+
+    /**
+     * True when an entry matches the URL path as sent, or, for an entry typed with non-ASCII
+     * letters, with those letters decoded: a browser sends /ksi%C4%85%C5%BCka/ for /książka/.
+     * ASCII entries and ASCII escapes such as %2F keep their meaning.
+     *
+     * @param array<int, string> $patterns
+     */
+    private static function matchesPath(string $path, array $patterns): bool
+    {
+        if (self::matchesAny($path, $patterns)) {
+            return true;
+        }
+        $decoded = (string) preg_replace_callback('/%[89a-f][0-9a-f]/i', static fn (array $m): string => rawurldecode($m[0]), $path);
+        return $decoded !== $path && self::matchesAny($decoded, array_filter(
+            $patterns,
+            static fn ($p): bool => preg_match('/[\x80-\xff]/', (string) $p) === 1
+        ));
     }
 
     /** @param array<int, string> $patterns */

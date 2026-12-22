@@ -91,7 +91,8 @@ final class Settings
             $value = $values[$key] ?? (is_array($default) ? [] : (is_int($default) ? 0 : $default));
             if (is_array($default)) {
                 // Not sanitize_text_field: it strips %xx, which encoded non-ASCII URL patterns need.
-                $value       = is_array($value) ? $value : preg_split('/\R/', (string) $value);
+                // Not \R: without the u flag it also matches byte 0x85, the second byte of "ą".
+                $value       = is_array($value) ? $value : preg_split('/\r\n|\r|\n/', (string) $value);
                 $clean[$key] = array_values(array_filter(array_map(static fn ($v): string => trim(wp_strip_all_tags((string) $v, true)), (array) $value), static fn (string $v): bool => $v !== ''));
             } elseif (is_int($default)) {
                 $clean[$key] = max(0, (int) $value);

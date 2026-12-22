@@ -159,6 +159,14 @@ final class Page implements HasHooks
         }
         $error = get_transient('rapida_install_error');
         if (is_string($error) && $error !== '' && current_user_can('manage_options')) {
+            // The recorded error can be older than what is on disk: the plugin that held the drop-in
+            // may be gone by now. Re-check before repeating it, so the notice cannot outlive its cause.
+            $error = DropIn::blocker() === '' ? DropIn::install() : DropIn::blocker();
+            if ($error === '') {
+                delete_transient('rapida_install_error');
+                return;
+            }
+            set_transient('rapida_install_error', $error, DAY_IN_SECONDS);
             printf('<div class="notice notice-error"><p>%s</p></div>', esc_html(sprintf(
                 /* translators: %s: what stopped the page cache from being switched on */
                 __('Rapida: %s', 'rapida'),

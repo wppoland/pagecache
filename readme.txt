@@ -4,7 +4,7 @@ Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ No. Two plugins cannot share `advanced-cache.php`. Rapida refuses to activate wh
 Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and its scheduled task. Deleting the plugin also removes its settings. Nothing that belongs to another plugin is touched.
 
 == Changelog ==
+
+= 1.0.8 =
+* Fixed: on PHP 8.4 and newer the request path was read with `parse_url()`, which rewrites the byte sequence behind letters such as "a with an ogonek". Two addresses differing only in such a letter could then share one cache file.
+* Fixed: the scheme in a cache file name no longer follows an `X-Forwarded-Proto` header unless the site says it sits behind a proxy it trusts (filter `rapida_trust_forwarded_proto`). Anyone can send that header.
+* Fixed: "Another page cache plugin is active" stayed on screen for up to a day after that plugin was deleted. The recorded error is re-checked before it is shown and goes as soon as its cause does.
 
 = 1.0.7 =
 * Pages whose Vary names Cookie or User-Agent are no longer stored: the cache keys on a few configured cookies and on mobile or desktop only, so one copy could reach the wrong visitor.

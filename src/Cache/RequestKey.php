@@ -33,8 +33,17 @@ final class RequestKey
     /** Tracking parameter families: any name starting with one of these never changes the page. */
     public const IGNORED_QUERY_PREFIX = ['utm_', 'mtm_', 'pk_', 'hsa_', 'sfmc_'];
 
-    /** Response headers a cached copy may replay. Never Set-Cookie: a stored cookie would go to every visitor. */
-    public const REPLAY_HEADERS = ['link', 'x-robots-tag', 'content-language', 'vary', 'cache-control'];
+    /**
+     * Response headers a cached copy may replay, including the security headers PHP may send
+     * (a hit must keep clickjacking and sniffing protection). Never Set-Cookie: a stored cookie
+     * would go to every visitor. Content-Security-Policy pages are never stored (per-response nonce).
+     */
+    public const REPLAY_HEADERS = [
+        'link', 'x-robots-tag', 'content-language', 'vary', 'cache-control',
+        'x-frame-options', 'x-content-type-options', 'referrer-policy', 'permissions-policy',
+        'strict-transport-security', 'cross-origin-opener-policy', 'cross-origin-embedder-policy',
+        'cross-origin-resource-policy', 'x-xss-protection',
+    ];
 
     /** Shared copies (cookie, query or search variants) one URL may hold, so visitors cannot fill the disk. */
     public const MAX_VARIANTS = 50;

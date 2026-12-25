@@ -4,7 +4,7 @@ Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,7 +75,9 @@ Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and
 
 == Changelog ==
 
-= Unreleased =
+= 1.0.9 =
+* Fixed: when wp-config.php starts with `declare(strict_types=1);`, the WP_CACHE line is now written after it. Before, the site stopped loading on the next request.
+* Fixed: a cached page now also replays the security headers the site sends, such as X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Strict-Transport-Security.
 * Fixed: a "never cache" address typed with Polish letters, such as `/książka/`, now also matches the encoded form that browsers send.
 
 = 1.0.8 =

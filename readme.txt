@@ -39,6 +39,8 @@ Rapida stores each page as a static HTML file and serves it from a small drop-in
 
 Rapida does not connect to any external service and sends no data anywhere.
 
+Reporting a security issue: email security@wppoland.com, and under our [coordinated disclosure policy](https://plogins.com/security/) we acknowledge reports within 72 hours, assess within 5 working days, and aim to patch or withdraw a confirmed critical issue within 7 days. Security updates are provided for 5 years from the release of each major version.
+
 == Installation ==
 
 1. Deactivate any other page cache plugin first. Rapida will not activate next to WP Rocket.

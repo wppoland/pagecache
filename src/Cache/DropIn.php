@@ -270,9 +270,25 @@ final class DropIn
         if (preg_match('/define\(\s*[\'"]WP_CACHE[\'"]/', $contents) === 1) {
             return __("wp-config.php sets WP_CACHE to false. Change it to true to turn the page cache on.", 'rapida');
         }
-        $contents = preg_replace('/^<\?php\s*/', "<?php\n" . self::CONFIG_TAG . "\n", $contents, 1);
-        file_put_contents($config, (string) $contents, LOCK_EX);
+        $contents = self::withConfigTag($contents);
+        if ($contents === null) {
+            return __("Add define( 'WP_CACHE', true ); to wp-config.php to turn the page cache on.", 'rapida');
+        }
+        file_put_contents($config, $contents, LOCK_EX);
         return '';
+    }
+
+    /**
+     * wp-config.php contents with the WP_CACHE line after the opening tag, leading comments and any
+     * declare() statement (PHP fatals when declare(strict_types=1) is not the first statement).
+     * Null when the file does not start with an opening tag.
+     */
+    public static function withConfigTag(string $contents): ?string
+    {
+        if (preg_match('/^<\?php(?:\s+|\/\*.*?\*\/|(?:\/\/|#)[^\n]*(?:\n|$))*(?:declare\s*\([^)]*\)\s*;\s*)*/s', $contents, $head) !== 1) {
+            return null;
+        }
+        return rtrim($head[0]) . "\n" . self::CONFIG_TAG . "\n" . substr($contents, strlen($head[0]));
     }
 
     private static function wpConfigPath(): ?string

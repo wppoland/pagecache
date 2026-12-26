@@ -10,6 +10,7 @@ Rapida FREE on wordpress.org (slug rapida). MVP first, full FREE set after appro
 - Local main has an unpushed commit staging glotpress-import translations (21 locales incl. ro, sv): not ours, left untouched, must not ship.
 - Plugin Check 0 errors in folder `rapida`; tests: `for f in tests/*-test.php; do php $f; done`.
 
+- 1.0.9 (2026-12-26, review 7, PR #16): WP_CACHE line goes after declare(strict_types=1); hits replay security headers (X-Frame-Options etc.). Zip /tmp/submit/rapida-1.0.9.zip. Runtime-tested on WP + PHP 8.3, WP_DEBUG: activation with strict_types wp-config, MISS/HIT, clean deactivation, empty debug.log. Header replay covered by unit test only.
 - 1.0.8 (2026-12-22, PR #15): request path split by hand (parse_url rewrites the bytes of Polish letters on PHP 8.4+, two addresses could share one cache file), X-Forwarded-Proto only behind a trusted proxy (filter rapida_trust_forwarded_proto), the "another page cache plugin" notice re-checked before it is shown. Zip /tmp/submit/rapida-1.0.8.zip. Ported from paid rapida#58 and #62. Unit tests green, not runtime-tested.
 - 1.0.7 (2026-12-21, review 6): origin Vary: Cookie or User-Agent is no longer covered, such pages are not stored. Zip /tmp/submit/rapida-1.0.7.zip; reply draft in Gmail. Not runtime-tested (Docker down), unit tests green.
 

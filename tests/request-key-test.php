@@ -100,6 +100,7 @@ $check('home holds all', RequestKey::within('/x/', '/'), true);
 // B6: header allowlist, never Set-Cookie.
 $line = RequestKey::headerLine(['Set-Cookie: s=1', 'Link: </a.css>; rel=preload', 'X-Robots-Tag: noindex', 'X-Powered-By: PHP', "Content-Language: pl\r\nSet-Cookie: x=1"]);
 $check('header line round trip', RequestKey::parseHeaderLine($line), ['Link: </a.css>; rel=preload', 'X-Robots-Tag: noindex']);
+$check('security headers replayed', RequestKey::parseHeaderLine(RequestKey::headerLine(['X-Frame-Options: SAMEORIGIN', 'X-Content-Type-Options: nosniff', 'Referrer-Policy: same-origin', 'Strict-Transport-Security: max-age=31536000'])), ['X-Frame-Options: SAMEORIGIN', 'X-Content-Type-Options: nosniff', 'Referrer-Policy: same-origin', 'Strict-Transport-Security: max-age=31536000']);
 $check('no replayable headers, no line', RequestKey::headerLine(['Set-Cookie: s=1']), '');
 $check('forged line still filtered', RequestKey::parseHeaderLine('<!--rapida-headers ' . base64_encode(json_encode(['Set-Cookie: a=1', 'Link: <x>'])) . " -->\n"), ['Link: <x>']);
 $check('html first line is not a header line', RequestKey::parseHeaderLine("<!DOCTYPE html>\n"), null);

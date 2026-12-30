@@ -4,7 +4,7 @@ Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,15 @@ Rapida stores each page as a static HTML file and serves it from a small drop-in
 * "Clear cache" and "Clear this page" in the admin bar.
 
 Rapida does not connect to any external service and sends no data anywhere.
+
+= How it compares =
+
+Checked against each plugin's own WordPress.org description in December 2026.
+
+* **Any web server.** Page caching in LiteSpeed Cache is a LiteSpeed Exclusive feature that needs a LiteSpeed web server or QUIC.cloud. Rapida caches on Apache, LiteSpeed and nginx without server rules.
+* **Phone copy in the free version.** WP Fastest Cache lists Mobile Cache among its premium features. In Rapida a separate copy for phones is a free setting.
+* **Ad traffic hits the cache.** The WP Super Cache FAQ says `utm_source` query strings stop pages being supercached. Rapida ignores `utm_*`, `gclid`, `fbclid` and other tracking parameters when it picks the cached copy.
+* **No upsell inside.** No ads, no locked settings and no account to create.
 
 == Installation ==
 
@@ -80,6 +89,9 @@ Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and
 3. The Rapida menu in the admin bar: clear the whole cache or only the page you are on.
 
 == Changelog ==
+
+= 1.0.11 =
+* Readme: how Rapida compares with other page cache plugins.
 
 = 1.0.10 =
 * Added: plugin directory icon, banners and screenshots.

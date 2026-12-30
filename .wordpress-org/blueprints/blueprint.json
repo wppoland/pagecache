@@ -1,0 +1,14 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Rapida - Page Cache, Live Preview",
+    "author": "WPPoland"
+  },
+  "landingPage": "/wp-admin/options-general.php?page=rapida",
+  "preferredVersions": {
+    "php": "8.2",
+    "wp": "latest"
+  },
+  "login": true,
+  "steps": []
+}

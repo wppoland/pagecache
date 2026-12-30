@@ -4,7 +4,7 @@ Tags: cache, page cache, caching, performance, woocommerce
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,7 +73,16 @@ No. Two plugins cannot share `advanced-cache.php`. Rapida refuses to activate wh
 
 Deactivation removes Rapida's drop-in, its `WP_CACHE` line, the cached pages and its scheduled task. Deleting the plugin also removes its settings. Nothing that belongs to another plugin is touched.
 
+== Screenshots ==
+
+1. Settings, Rapida: the cache status with the number of cached pages, the last clear and a Clear cache button.
+2. Pages, browsers and cookies that are never cached, and query parameters and cookies that get their own copy.
+3. The Rapida menu in the admin bar: clear the whole cache or only the page you are on.
+
 == Changelog ==
+
+= 1.0.10 =
+* Added: plugin directory icon, banners and screenshots.
 
 = 1.0.9 =
 * Fixed: when wp-config.php starts with `declare(strict_types=1);`, the WP_CACHE line is now written after it. Before, the site stopped loading on the next request.
